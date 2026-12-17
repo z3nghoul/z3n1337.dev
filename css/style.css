@@ -887,7 +887,7 @@ div.link-item { cursor: pointer; }
 
 /* Q&A dialog (js/qa.js). Same pixel frame as the toast */
 .qa {
-  --qc: 249 226 175;
+  --qc: 245 194 231;  /* catppuccin pink */
   width: min(440px, calc(100% - 32px));
   max-height: min(620px, calc(100svh - 48px));
   margin: auto;
@@ -895,7 +895,7 @@ div.link-item { cursor: pointer; }
   border: 0;
   color: #fff;
   font: 15px/1.4 var(--pixel-font);
-  background: rgb(17 17 27 / 0.94);
+  background: rgb(17 17 27 / 0.55);
   box-shadow:
     0 -2px 0 rgb(var(--qc) / 0.7), 0 2px 0 rgb(var(--qc) / 0.7),
     -2px 0 0 rgb(var(--qc) / 0.7), 2px 0 0 rgb(var(--qc) / 0.7),
@@ -926,12 +926,12 @@ div.link-item { cursor: pointer; }
   padding: 8px;
   font: inherit;
   color: #fff;
-  background: rgb(var(--mantle-rgb));
+  background: rgb(var(--mantle-rgb) / 0.6);
   border: 2px solid var(--surface2);
   &:focus { outline: none; border-color: rgb(var(--qc)); }
 }
 .qa-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.qa-status { flex: 1; font-size: 13px; color: #f5c2e7; }
+.qa-status { flex: 1; font-size: 13px; color: var(--mauve); }
 .qa-count { font-size: 12px; color: rgb(var(--white-rgb) / 0.5); }
 .qa-list {
   list-style: none;
