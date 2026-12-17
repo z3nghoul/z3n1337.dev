@@ -39,7 +39,7 @@ Plain HTML, CSS and JavaScript, no frameworks and no build step. Open `index.htm
 
 - **Pixel night sky.** Drawn by a WebGL shader: a slowly moving milky way, stars that flicker in and out, shooting stars, a moon and ordered dithering. If WebGL is not available, a lighter canvas version is used instead.
 - **Live Steam status.** A coloured dot next to the Steam link shows if I'm online, away or in game.
-- **Now playing.** The current track from Last.fm, with a pixelated cover and a 30 second preview you can play right on the page.
+- **Now playing.** The current track from Spotify, with a pixelated cover and a 30 second preview you can play right on the page.
 - **Pixel flames.** Every link gets a small flickering halo in its own colour on hover.
 - **Hand-drawn details.** Cat ears and whiskers that wobble like a sketch, a "click me" hint, a custom loading bar.
 - **Random splash text.** A new line next to the nickname and in the tab title on every visit.
@@ -53,7 +53,7 @@ Plain HTML, CSS and JavaScript, no frameworks and no build step. Open `index.htm
 | Page | HTML, CSS (nesting, `:has()`, `@property`), vanilla JS ES modules |
 | Sky | WebGL1 fragment shader, Bayer dithering, Canvas 2D fallback |
 | Effects | Canvas 2D pixel halos, SVG `feTurbulence` filters |
-| Data | Cloudflare Worker as a proxy for the Steam and Last.fm APIs, iTunes Search for previews |
+| Data | Cloudflare Worker as a proxy for the Steam and Spotify APIs, iTunes Search for previews |
 | Hosting | GitHub Pages via GitHub Actions |
 
 ## ✦ Project structure
@@ -69,7 +69,7 @@ Plain HTML, CSS and JavaScript, no frameworks and no build step. Open `index.htm
 │   ├── bg-sky2d.js          # Canvas 2D copy of the sky for browsers without WebGL
 │   ├── sky-config.js        # palette, pixel size, stars, moon, meteors (shared by both)
 │   ├── flames.js            # pixel halos around the links
-│   ├── player.js            # Last.fm "now playing" player
+│   ├── player.js            # Spotify "now playing" player
 │   ├── player-glow.js       # glow around the player
 │   ├── steam.js             # Steam status dot
 │   ├── eggs.js              # easter eggs
@@ -79,7 +79,7 @@ Plain HTML, CSS and JavaScript, no frameworks and no build step. Open `index.htm
 │   └── ...                  # small helpers
 ├── img/                     # icons, favicon, share image
 ├── cloudflare/
-│   └── steam-worker.js      # API proxy (Steam + Last.fm)
+│   └── steam-worker.js      # API proxy (Steam + Spotify)
 └── .github/workflows/
     └── pages.yml            # deploy to GitHub Pages
 ```
@@ -96,13 +96,15 @@ Then open <http://localhost:8080>. Add `?debug` to the URL to see the dev panel.
 
 ## ✦ Worker
 
-The Steam and Last.fm keys live in a Cloudflare Worker, so they never reach the browser.
-The worker has two routes, `/steam` and `/lastfm`, and needs these secrets:
+The Steam and Spotify keys live in a Cloudflare Worker, so they never reach the browser.
+The worker has two routes, `/steam` and `/lastfm` (the Spotify track, old name kept), and needs these secrets:
 
 ```bash
 wrangler secret put STEAM_API_KEY
 wrangler secret put STEAM_ID
-wrangler secret put LASTFM_API_KEY
+wrangler secret put SPOTIFY_CLIENT_ID
+wrangler secret put SPOTIFY_CLIENT_SECRET
+wrangler secret put SPOTIFY_REFRESH_TOKEN
 ```
 
 The worker URL is set in [`js/config.js`](js/config.js).

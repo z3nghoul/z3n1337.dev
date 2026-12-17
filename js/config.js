@@ -1,4 +1,4 @@
-// worker that proxies Steam and Last.fm (see cloudflare/steam-worker.js)
+// worker that proxies Steam and Spotify (see cloudflare/steam-worker.js)
 export const WORKER_URL     = 'https://steam-status.steamstatusz3n.workers.dev';
 // how often the data is refreshed, in seconds
 export const STEAM_REFRESH_S = 60;
