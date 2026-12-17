@@ -74,12 +74,16 @@ Plain HTML, CSS and JavaScript, no frameworks and no build step. Open `index.htm
 │   ├── steam.js             # Steam status dot
 │   ├── eggs.js              # easter eggs
 │   ├── splashes.js          # random splash lines
+│   ├── qa.js                # "Ask me" dialog
 │   ├── loader.js            # loading screen
 │   ├── ears.js              # wobbly cat ears
 │   └── ...                  # small helpers
 ├── img/                     # icons, favicon, share image
 ├── cloudflare/
-│   └── steam-worker.js      # API proxy (Steam + Spotify)
+│   ├── steam-worker.js      # API proxy (Steam + Spotify)
+│   ├── qa-worker.js         # Q&A wall + Telegram bot webhook
+│   ├── qa-wrangler.toml     # its wrangler config
+│   └── qa-schema.sql        # its D1 table
 └── .github/workflows/
     └── pages.yml            # deploy to GitHub Pages
 ```
@@ -108,6 +112,52 @@ wrangler secret put SPOTIFY_REFRESH_TOKEN
 ```
 
 The worker URL is set in [`js/config.js`](js/config.js).
+
+## ✦ Q&A wall
+
+Visitors ask anonymously in the "Ask me" dialog (Turnstile, up to 500 characters, 3 per IP per hour).
+The worker in [`cloudflare/qa-worker.js`](cloudflare/qa-worker.js) saves the question to D1 as pending and the bot sends it to me.
+In Telegram I **reply** to that bot message: the reply text becomes the answer and the question shows up on the site.
+Replying again changes the answer, replying `/del` deletes it, and a question I ignore just stays hidden. Only my chat id is accepted.
+
+Setup, once (run from `cloudflare/`):
+
+1. **Bot token.** In Telegram, message [@BotFather](https://t.me/BotFather), send `/newbot`, pick a name and a username. It answers with the token.
+2. **Chat id.** Send your new bot any message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser. The number at `"chat":{"id":...}` is your chat id.
+3. **D1 database.**
+   ```bash
+   wrangler d1 create qa
+   ```
+   Put the printed `database_id` into [`qa-wrangler.toml`](cloudflare/qa-wrangler.toml), then create the table:
+   ```bash
+   wrangler d1 execute qa --remote --file qa-schema.sql -c qa-wrangler.toml
+   ```
+4. **Turnstile.** Cloudflare dashboard → Turnstile → Add widget, hostname `z3n1337.dev`, mode Managed.
+   The site key goes to `TURNSTILE_SITEKEY` in [`js/config.js`](js/config.js), the secret key is the `TURNSTILE_SECRET` below.
+5. **Secrets.** `TG_WEBHOOK_SECRET` is any random string of letters, digits, `_` and `-` (for example from `openssl rand -hex 32`).
+   ```bash
+   wrangler secret put TG_BOT_TOKEN      -c qa-wrangler.toml
+   wrangler secret put TG_CHAT_ID        -c qa-wrangler.toml
+   wrangler secret put TG_WEBHOOK_SECRET -c qa-wrangler.toml
+   wrangler secret put TURNSTILE_SECRET  -c qa-wrangler.toml
+   ```
+6. **Deploy** with `wrangler deploy -c qa-wrangler.toml`. If the printed URL is not `https://qa.steamstatusz3n.workers.dev`, change `QA_URL` in [`js/config.js`](js/config.js).
+7. **Webhook.** Tell Telegram where to send replies (same secret as in step 5):
+   ```bash
+   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" -d url=https://qa.steamstatusz3n.workers.dev/tg -d secret_token=<TG_WEBHOOK_SECRET> -d 'allowed_updates=["message"]'
+   ```
+
+Local run: on `localhost` the page talks to `http://localhost:8787` and uses Turnstile's test key that always passes.
+Create `cloudflare/.dev.vars` (git-ignored) with the same four names, `TURNSTILE_SECRET=1x0000000000000000000000000000000AA`, then:
+
+```bash
+wrangler d1 execute qa --local --file qa-schema.sql -c qa-wrangler.toml
+wrangler dev -c qa-wrangler.toml
+```
+
+Questions reach Telegram from there, but Telegram can't call `localhost` back. To test replies locally, open a tunnel with
+`cloudflared tunnel --url http://localhost:8787` and run step 7 with the tunnel URL + `/tg`; run step 7 again with the real URL afterwards
+(a bot has one webhook at a time).
 
 ## ✦ Deploy
 

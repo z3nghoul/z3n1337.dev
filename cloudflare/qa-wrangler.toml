@@ -1,0 +1,9 @@
+# config for the Q&A worker: wrangler deploy -c cloudflare/qa-wrangler.toml
+name = "qa"
+main = "qa-worker.js"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "qa"
+database_id = "PUT-YOUR-D1-ID-HERE"

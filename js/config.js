@@ -4,6 +4,11 @@ export const WORKER_URL     = 'https://steam-status.steamstatusz3n.workers.dev';
 export const STEAM_REFRESH_S = 60;
 export const LASTFM_POLL_S   = 15;
 
+// Q&A worker (cloudflare/qa-worker.js). On localhost it is wrangler dev and the Turnstile test key that always passes
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const QA_URL            = LOCAL ? 'http://localhost:8787' : 'https://qa.steamstatusz3n.workers.dev';
+export const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : 'PUT-YOUR-SITEKEY-HERE';
+
 // e-mail in two parts, joined in js/mail.js
 export const MAIL = ['z3nghoul', 'gmail.com'];
 

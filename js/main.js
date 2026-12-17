@@ -14,6 +14,7 @@ import './steam.js';
 import './player.js';
 import './player-glow.js';
 if (WINTER) { import('./snow.js'); import('./breath.js'); }
+import './qa.js';
 
 // footer year and the random title / splash text
 document.getElementById('footer-year').textContent = new Date().getFullYear();
