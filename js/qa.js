@@ -23,20 +23,55 @@ function el(tag, cls, text) {
   return e;
 }
 
+// the visitor's own questions live only in their browser: [{ id, q, created }]. They stay on top of the wall,
+// marked "waiting" until I answer. shortcut: one browser only, gone if site data is cleared; fine for an anonymous wall
+const MINE_KEY = 'qa-mine';
+const MINE_DAYS = 30;  // an unanswered (ignored or deleted) question stops showing after this
+const mine = (() => {
+  try { return JSON.parse(localStorage.getItem(MINE_KEY)) ?? []; } catch { return []; }
+})();
+const saveMine = () => { try { localStorage.setItem(MINE_KEY, JSON.stringify(mine.slice(-20))); } catch {} };
+
+let items = [], failed = false;
+
+function entry(it, tag) {
+  const li = document.createElement('li');
+  li.append(el('p', 'qa-q', it.q));
+  if (it.a) li.append(el('p', 'qa-a', it.a));
+  const date = el('time', 'qa-date', DATE.format(it.created).toLowerCase());
+  date.dateTime = new Date(it.created).toISOString();
+  li.append(date);
+  if (tag) {
+    li.className = 'qa-mine';
+    li.prepend(el('span', 'qa-tag', tag));
+  }
+  return li;
+}
+
+function render() {
+  const answered = new Map(items.map(it => [it.id, it]));
+  const old = Date.now() - MINE_DAYS * 86400_000;
+  const own = mine
+    .filter(m => answered.has(m.id) || m.created > old)
+    .sort((a, b) => b.created - a.created)
+    .map(m => answered.has(m.id)
+      ? entry(answered.get(m.id), 'your question · answered')
+      : entry(m, 'your question · waiting for an answer'));
+  const ownIds = new Set(mine.map(m => m.id));
+  const rest = items.filter(it => !ownIds.has(it.id)).map(it => entry(it));
+  const note = failed ? [el('li', 'qa-empty', 'could not load answers')]
+    : !own.length && !rest.length ? [el('li', 'qa-empty', 'no answers yet, be the first')] : [];
+  list.replaceChildren(...own, ...rest, ...note);
+}
+
 async function loadAnswers() {
   list.replaceChildren(el('li', 'qa-empty', 'loading...'));
   try {
-    const { items } = await getJSON(`${QA_URL}/qa`);
-    list.replaceChildren(...(items.length ? items.map(it => {
-      const li = document.createElement('li');
-      const date = el('time', 'qa-date', DATE.format(it.created).toLowerCase());
-      date.dateTime = new Date(it.created).toISOString();
-      li.append(el('p', 'qa-q', it.q), el('p', 'qa-a', it.a), date);
-      return li;
-    }) : [el('li', 'qa-empty', 'no answers yet, be the first')]));
+    ({ items } = await getJSON(`${QA_URL}/qa`));
   } catch {
-    list.replaceChildren(el('li', 'qa-empty', 'could not load answers'));
+    failed = true;
   }
+  render();
 }
 
 function loadTurnstile() {
@@ -90,9 +125,13 @@ form.addEventListener('submit', async e => {
     const res = await fetch(`${QA_URL}/qa`, { method: 'POST', body: JSON.stringify({ q: input.value, token }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? `error ${res.status}`);
+    mine.push({ id: data.id, q: input.value.trim(), created: data.created });
+    saveMine();
+    render();
+    list.scrollTop = 0;
     input.value = '';
     count.textContent = '0/500';
-    status.textContent = 'sent! it shows up here once I answer';
+    status.textContent = 'sent! it is pinned on top for you';
   } catch (err) {
     status.textContent = err.message === 'Failed to fetch' ? 'network error' : err.message;
   } finally {

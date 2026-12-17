@@ -80,7 +80,8 @@ async function ask(request, env) {
     console.error(e);
     return [{ error: 'could not deliver, try later' }, 502];
   }
-  return [{ ok: true }, 200];
+  // the site keeps the id in the visitor's browser to pin and mark their own question
+  return [{ ok: true, id, created: now }, 200];
 }
 
 async function webhook(request, env) {

@@ -972,6 +972,15 @@ div.link-item { cursor: pointer; }
 .qa-q, .qa-a { white-space: pre-wrap; overflow-wrap: anywhere; }
 .qa-q { color: rgb(var(--qc)); &::before { content: '? '; } }
 .qa-a { margin-top: 4px; color: #cdd6f4; &::before { content: '> '; color: var(--mauve); } }
+/* the visitor's own question, always on top of the wall */
+.qa-list li.qa-mine {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border: 0;
+  background: rgb(var(--qc) / 0.1);
+  box-shadow: inset 2px 0 0 rgb(var(--qc) / 0.8);
+}
+.qa-tag { display: block; margin-bottom: 3px; font-size: 11px; color: rgb(var(--qc)); letter-spacing: 0.04em; }
 .qa-date { display: block; margin-top: 3px; font-size: 11px; color: rgb(var(--white-rgb) / 0.4); }
 .qa-empty { color: rgb(var(--white-rgb) / 0.5); font-style: italic; }
 
