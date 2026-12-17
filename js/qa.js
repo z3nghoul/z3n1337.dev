@@ -1,5 +1,5 @@
-// Q&A wall: the "Ask me" row opens a dialog. Answers and Turnstile load only on the first open,
-// so the page itself stays light. Worker: cloudflare/qa-worker.js
+// Q&A wall. Desktop: an always open panel in the right column. Phones: the "Ask me" row opens it as a popup.
+// Turnstile loads only once someone starts typing, so the page itself stays light. Worker: cloudflare/qa-worker.js
 import { QA_URL, TURNSTILE_SITEKEY } from './config.js';
 import { getJSON } from './poll.js';
 
@@ -45,13 +45,23 @@ function loadTurnstile() {
   document.head.append(s);
 }
 
-function open() {
-  dialog.showModal();
+function load() {
   if (loaded) return;
   loaded = true;
   loadAnswers();
-  loadTurnstile();
 }
+
+function open() {
+  dialog.showModal();
+  load();
+}
+
+// shortcut: the mode is picked once on load, resizing across 900px needs a reload
+if (matchMedia('(min-width: 901px)').matches) {
+  dialog.setAttribute('open', '');  // not show(): that focuses the textarea and would load Turnstile right away
+  load();
+}
+input.addEventListener('focus', loadTurnstile, { once: true });
 
 row.addEventListener('click', open);
 row.addEventListener('keydown', e => {

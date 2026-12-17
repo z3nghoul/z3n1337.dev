@@ -156,6 +156,26 @@
 
     </div>
 
+    <!-- right column on desktop: the Q&A wall (js/qa.js) above the player.
+         On phones it is display: contents and the wall is a popup opened by the "Ask me" row -->
+    <div class="side">
+      <dialog class="qa" id="qa" aria-labelledby="qa-title">
+        <div class="qa-head">
+          <h2 id="qa-title">ask me anything</h2>
+          <button type="button" class="qa-close" id="qa-close" aria-label="close">×</button>
+        </div>
+        <form class="qa-form" id="qa-form">
+          <textarea id="qa-q" maxlength="500" rows="3" required placeholder="ask anything, anonymously. the ones I answer show up here :3" aria-label="your question"></textarea>
+          <div class="qa-captcha" id="qa-captcha"></div>
+          <div class="qa-row">
+            <span class="qa-status" id="qa-status" role="status" aria-live="polite"></span>
+            <span class="qa-count" id="qa-count">0/500</span>
+            <button type="submit" class="qa-send" id="qa-send">send</button>
+          </div>
+        </form>
+        <ul class="qa-list" id="qa-list"></ul>
+      </dialog>
+
     <!-- now playing from Last.fm (js/player.js) -->
     <aside class="player" id="player" aria-label="now playing">
       <div class="player-frame">
@@ -185,6 +205,7 @@
         </div>
       </div>
     </aside>
+    </div>
   </main>
 
   <!-- footer -->
@@ -193,23 +214,6 @@
     <span class="footer-item"><span>made with <i class="footer-heart" aria-label="love"></i> and too many monsters</span></span>
     <span class="footer-item trail"><span>somewhere in ukraine</span></span>
   </footer>
-
-  <dialog class="qa" id="qa" aria-labelledby="qa-title">
-    <div class="qa-head">
-      <h2 id="qa-title">ask me anything</h2>
-      <button type="button" class="qa-close" id="qa-close" aria-label="close">×</button>
-    </div>
-    <form class="qa-form" id="qa-form">
-      <textarea id="qa-q" maxlength="500" rows="3" required placeholder="anonymous, I answer the ones I like :3" aria-label="your question"></textarea>
-      <div class="qa-captcha" id="qa-captcha"></div>
-      <div class="qa-row">
-        <span class="qa-status" id="qa-status" role="status" aria-live="polite"></span>
-        <span class="qa-count" id="qa-count">0/500</span>
-        <button type="submit" class="qa-send" id="qa-send">send</button>
-      </div>
-    </form>
-    <ul class="qa-list" id="qa-list"></ul>
-  </dialog>
 
   <script type="module" src="js/main.js"></script>
 </body>

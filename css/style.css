@@ -947,9 +947,37 @@ div.link-item { cursor: pointer; }
 .qa-a { margin-top: 4px; color: #cdd6f4; &::before { content: '> '; color: var(--mauve); } }
 .qa-empty { color: rgb(var(--white-rgb) / 0.5); font-style: italic; }
 
+/* desktop: the dialog is an always open panel in the right column, between the moon and the player.
+   Phones (max-width: 900px) get .side display: contents, the "Ask me" row and the popup */
+.side {
+  flex: none;
+  margin-left: auto;
+  margin-right: clamp(20px, 4vw, 72px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 22px;
+
+  & .player { margin: 0 0 10px; }
+}
+@media (min-width: 901px) {
+  #qa-row { display: none; }
+  .qa {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    width: 356px;
+    height: min(40vh, 440px);
+    animation: player-in 0.7s var(--ease) 0.3s both;
+  }
+  .qa-close { display: none; }
+  .qa-list { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--surface2) transparent; }
+}
+
 /* small screens */
 @media (max-width: 900px) {
   .page { flex-direction: column; align-items: flex-start; }
+  .side { display: contents; }
   .player {
     margin: 26px 20px 0 clamp(20px, 6vw, 72px);
     width: min(372px, calc(100% - 40px));

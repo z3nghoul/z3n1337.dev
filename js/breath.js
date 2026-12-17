@@ -162,7 +162,7 @@ function initBreath() {
     console.debug('[breath]', text.replaceAll('\n', ' | '));
   };
 
-  const onBackground = el => !el.closest('a, button, input, [role="button"], .player, .link-item');
+  const onBackground = el => !el.closest('a, button, input, [role="button"], .player, .link-item, .qa');
   document.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !onBackground(e.target)) {
       if (DEBUG) { why.press = `ignored (button ${e.button}, on ${e.target.className || e.target.tagName})`; why.mode = why.join = '-'; report(); }
