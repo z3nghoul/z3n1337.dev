@@ -13,8 +13,8 @@ const send   = document.getElementById('qa-send');
 const list   = document.getElementById('qa-list');
 
 let loaded = false, widget = null;
-// when the question was sent, e.g. "18 dec 2026"
-const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+// when the question was sent, in the visitor's time zone, e.g. "18 dec 2026, 14:05"
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
