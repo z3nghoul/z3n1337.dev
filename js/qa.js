@@ -1,4 +1,4 @@
-// Q&A wall. Desktop: the "Ask me" button on the right opens it above itself. Phones: the "Ask me" row opens a popup.
+// Q&A wall. Desktop: always open above the player. Phones: the "Ask me" row opens it as a popup.
 // Turnstile loads only once someone starts typing, so the page itself stays light. Worker: cloudflare/qa-worker.js
 import { QA_URL, TURNSTILE_SITEKEY } from './config.js';
 import { getJSON } from './poll.js';
@@ -56,19 +56,12 @@ function open() {
   load();
 }
 
-// desktop: the button in the right column opens the wall in place, without a popup
-const toggle = document.getElementById('qa-toggle');
-function flip() {
-  if (dialog.open) return dialog.close();
+// desktop: always open in the right column, above the player
+// shortcut: the mode is picked once on load, resizing across 900px needs a reload
+if (matchMedia('(min-width: 901px)').matches) {
   dialog.setAttribute('open', '');  // not show(): that focuses the textarea and would load Turnstile right away
-  toggle.setAttribute('aria-expanded', 'true');
   load();
 }
-toggle.addEventListener('click', flip);
-toggle.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
-});
-dialog.addEventListener('close', () => toggle.setAttribute('aria-expanded', 'false'));
 input.addEventListener('focus', loadTurnstile, { once: true });
 
 row.addEventListener('click', open);
