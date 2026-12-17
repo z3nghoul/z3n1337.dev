@@ -210,6 +210,8 @@ function initBreath() {
       puffs.push({ x: press.x / CELL, y: press.y / CELL, r: PUFF_R, time: PUFF_TIME, t: 0, seed: Math.random() * 6.28 });
     press = null;
   });
+  // a finger drawing in the fog must not scroll or pull-to-refresh the page (like the konami swipes in eggs.js)
+  window.addEventListener('touchmove', e => { if (press && e.cancelable) e.preventDefault(); }, { passive: false });
   for (const ev of ['pointercancel', 'blur']) window.addEventListener(ev, () => { press = null; });
 
   // vapour, not paint: very see-through, thinning out towards its edges. 8 dithered levels

@@ -422,12 +422,14 @@ function initSnow() {
     const n = L.n, h = L.h, w = img.width, hgt = img.height;
     for (let i = 0; i < n; i++) {
       if (h[i] < PX * 0.5) continue;
-      const cx = Math.floor((L.x + (i + 0.5) * COLUMN) / PX);
-      if (cx < 0 || cx >= w) continue;
+      // a column can be wider than a snow pixel (phones: PX 1.125 css px, COLUMN 1.5): fill every pixel it covers
+      const x0 = Math.max(0, Math.floor((L.x + i * COLUMN) / PX)), x1 = Math.min(w, Math.max(x0 + 1, Math.floor((L.x + (i + 1) * COLUMN) / PX)));
       const bottom = Math.min(hgt, Math.round(L.floor(i) / PX)), top = Math.round((L.floor(i) - h[i]) / PX);
       if (bottom <= top) continue;
-      for (let y = Math.max(0, top + 1); y < bottom; y++) pix[y * w + cx] = PILE;
-      if (top >= 0 && top < hgt) pix[top * w + cx] = RIM;
+      for (let cx = x0; cx < x1; cx++) {
+        for (let y = Math.max(0, top + 1); y < bottom; y++) pix[y * w + cx] = PILE;
+        if (top >= 0 && top < hgt) pix[top * w + cx] = RIM;
+      }
     }
   };
 
