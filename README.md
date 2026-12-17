@@ -83,6 +83,7 @@ Plain HTML, CSS and JavaScript, no frameworks and no build step. Open `index.htm
 │   ├── steam-worker.js      # API proxy (Steam + Spotify)
 │   ├── qa-worker.js         # Q&A wall + Telegram bot webhook
 │   ├── qa-wrangler.toml     # its wrangler config
+│   ├── tg-relay.mjs         # local testing: forwards bot updates to wrangler dev
 │   └── qa-schema.sql        # its D1 table
 └── .github/workflows/
     └── pages.yml            # deploy to GitHub Pages
@@ -155,9 +156,15 @@ wrangler d1 execute qa --local --file qa-schema.sql -c qa-wrangler.toml
 wrangler dev -c qa-wrangler.toml
 ```
 
-Questions reach Telegram from there, but Telegram can't call `localhost` back. To test replies locally, open a tunnel with
-`cloudflared tunnel --url http://localhost:8787` and run step 7 with the tunnel URL + `/tg`; run step 7 again with the real URL afterwards
-(a bot has one webhook at a time).
+Questions reach Telegram from there, but Telegram can't call `localhost` back. For replies, run the relay next to it:
+
+```bash
+node tg-relay.mjs
+```
+
+It pulls the bot's updates and forwards them to `localhost:8787/tg` with the secret header, the same way the webhook would.
+It also prints the chat id of every message, so the first message you send the bot gives you `TG_CHAT_ID`.
+It works only while the bot has no webhook (`deleteWebhook` removes one), so run it before step 7 or after `deleteWebhook`.
 
 ## ✦ Deploy
 
