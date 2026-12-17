@@ -43,7 +43,7 @@ async function ipHash(ip, env) {
 
 async function listAnswered(env) {
   const { results } = await env.DB.prepare(
-    'SELECT id, q, a, answered FROM questions WHERE a IS NOT NULL ORDER BY answered DESC LIMIT 50'
+    'SELECT id, q, a, created, answered FROM questions WHERE a IS NOT NULL ORDER BY answered DESC LIMIT 50'
   ).all();
   return { items: results };
 }

@@ -959,6 +959,7 @@ div.link-item { cursor: pointer; }
 .qa-q, .qa-a { white-space: pre-wrap; overflow-wrap: anywhere; }
 .qa-q { color: rgb(var(--qc)); &::before { content: '? '; } }
 .qa-a { margin-top: 4px; color: #cdd6f4; &::before { content: '> '; color: var(--mauve); } }
+.qa-date { display: block; margin-top: 3px; font-size: 11px; color: rgb(var(--white-rgb) / 0.4); }
 .qa-empty { color: rgb(var(--white-rgb) / 0.5); font-style: italic; }
 
 /* desktop: the dialog is an always open panel in the right column, between the moon and the player.

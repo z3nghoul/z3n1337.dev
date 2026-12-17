@@ -13,6 +13,8 @@ const send   = document.getElementById('qa-send');
 const list   = document.getElementById('qa-list');
 
 let loaded = false, widget = null;
+// when the question was sent, e.g. "18 dec 2026"
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -27,7 +29,9 @@ async function loadAnswers() {
     const { items } = await getJSON(`${QA_URL}/qa`);
     list.replaceChildren(...(items.length ? items.map(it => {
       const li = document.createElement('li');
-      li.append(el('p', 'qa-q', it.q), el('p', 'qa-a', it.a));
+      const date = el('time', 'qa-date', DATE.format(it.created).toLowerCase());
+      date.dateTime = new Date(it.created).toISOString();
+      li.append(el('p', 'qa-q', it.q), el('p', 'qa-a', it.a), date);
       return li;
     }) : [el('li', 'qa-empty', 'no answers yet, be the first')]));
   } catch {
