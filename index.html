@@ -142,7 +142,7 @@
         </div>
 
         <!-- Q&A wall, the dialog below is filled by js/qa.js -->
-        <div class="link-item" id="qa-row" role="button" tabindex="0" aria-haspopup="dialog" style="--c:249,226,175">
+        <div class="link-item" id="qa-row" role="button" tabindex="0" aria-haspopup="dialog" style="--c:245,194,231">
           <div class="link-icon">
             <i aria-hidden="true" class="ico ico-ask"></i>
           </div>
@@ -175,6 +175,17 @@
           </div>
         </form>
       </dialog>
+
+      <!-- desktop: shows / hides the wall. Phones use #qa-row in the links instead -->
+      <div class="link-item qa-toggle" id="qa-toggle" role="button" tabindex="0" aria-controls="qa" aria-expanded="false" style="--c:245,194,231">
+        <div class="link-icon">
+          <i aria-hidden="true" class="ico ico-ask"></i>
+        </div>
+        <div class="link-info">
+          <span class="link-label">Ask me</span>
+          <span class="link-handle">anonymous q&amp;a</span>
+        </div>
+      </div>
 
     <!-- now playing from Last.fm (js/player.js) -->
     <aside class="player" id="player" aria-label="now playing">
