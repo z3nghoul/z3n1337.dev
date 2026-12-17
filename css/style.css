@@ -956,6 +956,19 @@ div.link-item { cursor: pointer; }
   & li { padding: 10px 0; border-bottom: 1px solid rgb(var(--surface0-rgb)); }
   & li:last-child { border-bottom: 0; }
 }
+/* pixel scrollbar: square pink thumb, no arrows. Chrome/Safari use ::-webkit-scrollbar,
+   Firefox (no arrows there anyway) only takes the colours */
+.qa-list {
+  padding-right: 6px;
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-button { display: none; }
+  &::-webkit-scrollbar-track { background: rgb(var(--qc) / 0.08); }
+  &::-webkit-scrollbar-thumb { background: rgb(var(--qc) / 0.7); }
+  &::-webkit-scrollbar-thumb:hover { background: rgb(var(--qc)); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .qa-list { scrollbar-width: thin; scrollbar-color: rgb(var(--qc) / 0.7) rgb(var(--qc) / 0.08); }
+}
 .qa-q, .qa-a { white-space: pre-wrap; overflow-wrap: anywhere; }
 .qa-q { color: rgb(var(--qc)); &::before { content: '? '; } }
 .qa-a { margin-top: 4px; color: #cdd6f4; &::before { content: '> '; color: var(--mauve); } }
@@ -989,7 +1002,7 @@ div.link-item { cursor: pointer; }
     height: min(40vh, 440px);
   }
   .qa-close { display: none; }
-  .qa-list { flex: 1; max-height: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--surface2) transparent; }
+  .qa-list { flex: 1; max-height: none; }
 }
 
 /* small screens */
