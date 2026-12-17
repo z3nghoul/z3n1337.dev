@@ -1,8 +1,11 @@
+import { WINTER } from './winter.js';
+
 const root = document.getElementById('loader');
 const bar = root?.querySelector('.lb');
 
 // sparks that fly off both ends of the loading bar
-const SPARK_COLORS = ['#fffaf0', '#f5c2e7', '#cba6f7', '#f9e2af', '#b4befe'];
+const SPARK_COLORS = WINTER ? ['#eff1f5', '#89dceb', '#89b4fa', '#cdd6f4', '#b4befe']
+                            : ['#fffaf0', '#f5c2e7', '#cba6f7', '#f9e2af', '#b4befe'];
 for (const box of root ? root.querySelectorAll('.lb-sparks') : []) {
   for (let i = 0; i < 12; i++) {
     const s = document.createElement('i');

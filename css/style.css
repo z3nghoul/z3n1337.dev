@@ -64,6 +64,57 @@
   --overlay-rgb:  4 10 40;
 }
 
+/* winter theme (js/winter.js): Catppuccin Mocha blues and Text-white instead of mauve */
+:root.winter {
+  --mauve:     #89b4fa;
+  --mauve-rgb: 137 180 250;
+  --shadow-rgb:  4 10 30;
+  --overlay-rgb: 6 14 38;
+  --glow: #89dceb;
+  --winter-ink: #cdd6f4;
+}
+:root.winter .ears { stroke: var(--egg-accent, var(--winter-ink)); }
+:root.winter .egg-hint:not(.no-webgl) { color: var(--winter-ink); }
+:root.winter .splash.egg {
+  color: #74c7ec;
+  text-shadow: 2px 2px 0 #11274a, 0 0 10px rgb(137 220 235 / 0.6), 0 0 22px rgb(137 220 235 / 0.3);
+}
+:root.winter .footer-heart { animation-name: heart-beat, heart-hue-winter; background-color: #89dceb; }
+:root.winter.egg-accent .footer-heart { animation: heart-beat 3s ease-in-out infinite; background-color: var(--egg-accent); }
+@keyframes heart-hue-winter {
+  from { background-color: #89dceb; }
+  to   { background-color: #b4befe; }
+}
+:root.winter .lb::before { background: rgb(137 180 250 / 0.1); }
+:root.winter .lb-glow { background: radial-gradient(closest-side, rgb(137 180 250 / 0.22), rgb(137 220 235 / 0.07) 60%, transparent); }
+:root.winter .lb-core {
+  background: linear-gradient(to right, #eff1f5, #89dceb 18%, #89b4fa 50%, #89dceb 82%, #eff1f5);
+  box-shadow: 0 0 4px 1px rgb(137 220 235 / 0.75), 0 0 12px 3px rgb(137 180 250 / 0.45);
+}
+
+/* winter: a Santa hat drawn on the right ear like the ears themselves; the ear's tip is hidden under it */
+.ears .hat { display: none; }
+:root.winter .ears .hat { display: inline; }
+:root.winter .ears .ear-r { mask: url(#hat-cut); }
+/* each part is outlined in its own colour */
+.ears .hat-marker { stroke: #f38ba8; stroke-width: 5.5; opacity: 0.9; }
+.ears .hat-red { stroke: #f38ba8; }
+.ears .hat-fur { fill: #eff1f5; stroke: #eff1f5; }
+.ears .hat-fold { stroke: #bac2de; }
+
+/* falling snow and the drifts it leaves on the page (js/snow.js). It sits under the page's content, so the
+   letters and their dark outline stay on top of the snow lying on them */
+.snow, .breath {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -74,6 +125,10 @@ html, body {
   min-height: 100%;
   width: 100%;
 }
+
+/* nothing on the page is meant to be selected: clicks copy instead (js/copy.js) */
+body { -webkit-user-select: none; user-select: none; }
+.player-title { cursor: pointer; }
 
 html { overflow-x: clip; }
 

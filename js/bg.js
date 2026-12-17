@@ -1,6 +1,7 @@
 import { prefersReducedMotion } from './config.js';
 import { debugToggle } from './debug.js';
 import { progress, ready } from './loader.js';
+import { WINTER } from './winter.js';
 import {
   PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS, STAR_COUNT, STAR_LIFE, STAR_SCALE,
   MOON_R, SHOOT_LIFE, SHOOT_BEND, SHOOT_SCALE,
@@ -35,9 +36,37 @@ precision mediump float;
 
 #define N ${PALETTE.length}
 
+// accent colours of the moon, stars and meteors: purple at night, Catppuccin blues in winter
+#ifdef WINTER
+#define GLOW_C   vec3(0.45, 0.62, 0.95)
+#define MOON_G1  vec3(0.45, 0.65, 0.98)
+#define MOON_G2  vec3(0.78, 0.86, 1.0)
+#define STAR_A   vec3(0.54, 0.86, 0.92)
+#define STAR_B   vec3(0.94, 0.97, 1.0)
+#define TAIL_1   vec3(0.804, 0.839, 0.957)
+#define TAIL_2   vec3(0.537, 0.863, 0.922)
+#define TAIL_3   vec3(0.455, 0.78, 0.925)
+#define TAIL_4   vec3(0.3, 0.45, 0.72)
+#define TAIL_C2  vec3(0.88, 0.94, 1.0)
+#define TAIL_H   vec3(0.2, 0.32, 0.58)
+#else
+#define GLOW_C   vec3(0.62, 0.45, 0.92)
+#define MOON_G1  vec3(0.62, 0.52, 1.0)
+#define MOON_G2  vec3(0.84, 0.78, 1.0)
+#define STAR_A   vec3(1.0, 0.84, 0.2)
+#define STAR_B   vec3(1.0, 0.97, 0.85)
+#define TAIL_1   vec3(0.961, 0.761, 0.906)
+#define TAIL_2   vec3(0.796, 0.651, 0.969)
+#define TAIL_3   vec3(0.6, 0.47, 0.82)
+#define TAIL_4   vec3(0.45, 0.34, 0.66)
+#define TAIL_C2  vec3(0.98, 0.86, 0.95)
+#define TAIL_H   vec3(0.42, 0.28, 0.58)
+#endif
+
 uniform vec2  u_res;
 uniform float u_time;
 uniform float u_milky;
+uniform vec3 u_dimCol;    // the page's darkening, applied to the sky gradient only, under the stars and moon
 uniform vec4  u_trail[${TRAIL}];
 uniform float u_trailEnd;
 uniform vec4  u_rip[${RIPPLES}];
@@ -88,6 +117,9 @@ void main() {
 
   vec2 disp = vec2(sin(fc.y * 0.45 + u_time * 1.3) * 0.35 + sin(fc.y * 0.13 - u_time * 0.6) * 0.3,
                    sin(fc.x * 0.09 + fc.y * 0.2 + u_time * 0.8) * 0.15);
+#ifdef WINTER
+  disp = vec2(0.0);  // ice: no water wobble
+#endif
   float crest = 0.0;
   for (int i = 0; i < ${RIPPLES}; i++) {
     float age = u_rip[i].z;
@@ -135,7 +167,11 @@ void main() {
   float asp = u_res.x / u_res.y;
   vec2 scale = vec2(asp, 1.0) * 2.4;
   vec2 p = (uv - 0.5) * scale;
+#ifdef WINTER
+  float t = u_time * 0.25;  // light under the ice drifts slowly
+#else
   float t = u_time * 0.8;
+#endif
 
   vec2 q = p;
   for (int i = 0; i < 4; i++) {
@@ -157,6 +193,7 @@ void main() {
   c = mix(vec3(g), c, 0.72);
   c *= 1.0 - 0.14 * dot(uv - 0.5, uv - 0.5) * 2.0;
   c *= ${DARKEN.toFixed(2)};
+  c = mix(c, u_dimCol, 0.45);
 
   // milky way
   float milkyBand = 0.0;
@@ -202,8 +239,8 @@ void main() {
   float mVis = 1.0 - clamp(u_dark * 2.0, 0.0, 1.0);
   float mPulse = 0.62 + 0.1 * sin(u_time * 1.1);
   float mOut = max(md - MR, 0.0);
-  c = mix(c, vec3(0.62, 0.52, 1.0), mVis * 0.3 * exp(-mOut / (MR * 2.6)));
-  c = mix(c, vec3(0.84, 0.78, 1.0), mVis * mPulse * exp(-mOut / (MR * 1.05)));
+  c = mix(c, MOON_G1, mVis * 0.3 * exp(-mOut / (MR * 2.6)));
+  c = mix(c, MOON_G2, mVis * mPulse * exp(-mOut / (MR * 1.05)));
   c = mix(c, vec3(0.97, 0.95, 1.0), mVis * 0.85 * exp(-pow(md - MR - 0.6, 2.0) / 0.9));
 
   c *= 1.0 + 0.14 * crest;
@@ -411,8 +448,8 @@ void main() {
 
     float glow = exp(-dot(r, r) / (1.2 + size * 4.0)) * 0.45 * size * min(1.0, age * 6.0);
     glow = floor(glow * 6.0 + bayer4(ap)) / 6.0;
-    c = mix(c, vec3(0.62, 0.45, 0.92), glow);
-    vec3 sc = mix(vec3(1.0, 0.84, 0.2), vec3(1.0, 0.97, 0.85), 0.5 + 0.5 * sin(age * 16.0 + float(i) * 2.1));
+    c = mix(c, GLOW_C, glow);
+    vec3 sc = mix(STAR_A, STAR_B, 0.5 + 0.5 * sin(age * 16.0 + float(i) * 2.1));
     c = mix(c, sc, a);
   }
 
@@ -460,17 +497,17 @@ void main() {
     if (f < 1.0 && tailT > 0.0) {
       float hw = f < 0.3 ? 1.3 : (f < 0.65 ? 0.9 : 0.55);
       vec3 tc, cc; float ta;
-      if (f < 0.1)       { tc = vec3(0.961, 0.761, 0.906); cc = vec3(1.0, 0.98, 0.94); ta = 1.0;  }
-      else if (f < 0.4)  { tc = vec3(0.796, 0.651, 0.969); cc = vec3(0.98, 0.86, 0.95); ta = 1.0;  }
-      else if (f < 0.7)  { tc = vec3(0.6, 0.47, 0.82);     cc = vec3(0.961, 0.761, 0.906); ta = 0.8; }
-      else               { tc = vec3(0.45, 0.34, 0.66);    cc = vec3(0.796, 0.651, 0.969); ta = 0.55; }
+      if (f < 0.1)       { tc = TAIL_1; cc = vec3(1.0, 0.98, 0.94); ta = 1.0;  }
+      else if (f < 0.4)  { tc = TAIL_2; cc = TAIL_C2; ta = 1.0;  }
+      else if (f < 0.7)  { tc = TAIL_3; cc = TAIL_1; ta = 0.8; }
+      else               { tc = TAIL_4; cc = TAIL_2; ta = 0.55; }
       float fa = floor(fade * 4.0 + 0.5) / 4.0;
       if (side < hw * 0.4) {
         c = mix(c, cc, ta * fa);
       } else if (side < hw) {
         c = mix(c, tc, ta * fa);
       } else if (side < hw + 0.75 && f < 0.65) {
-        c = mix(c, vec3(0.42, 0.28, 0.58), 0.6 * fa);
+        c = mix(c, TAIL_H, 0.6 * fa);
       }
     }
 
@@ -478,14 +515,15 @@ void main() {
 
     float hg = exp(-dot(r, r) / 5.2) * 0.45 * fade;
     hg = floor(hg * 6.0 + bayer4(ap)) / 6.0;
-    c = mix(c, vec3(0.62, 0.45, 0.92), hg);
+    c = mix(c, GLOW_C, hg);
     float L = 4.5;
     float core = exp(-dot(r, r) / 1.8);
     float rays = max(exp(-r.y * r.y * 10.0) * max(0.0, 1.0 - abs(r.x) / L),
                      exp(-r.x * r.x * 10.0) * max(0.0, 1.0 - abs(r.y) / L));
     float a = floor(clamp(max(core, rays) * fade, 0.0, 1.0) * 4.0 + 0.3) / 4.0;
-    c = mix(c, mix(vec3(1.0, 0.84, 0.2), vec3(1.0, 0.97, 0.85), shimmer), a);
+    c = mix(c, mix(STAR_A, STAR_B, shimmer), a);
   }
+
 
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -550,13 +588,12 @@ function initWebGL() {
 
   const par = gl.getExtension('KHR_parallel_shader_compile');
   // values passed from js to the shader every frame
-  const UNIFORMS = ['u_res', 'u_time', 'u_milky', 'u_rip', 'u_trail', 'u_trailEnd', 'u_star',
+  const UNIFORMS = ['u_res', 'u_time', 'u_milky', 'u_dimCol', 'u_rip', 'u_trail', 'u_trailEnd', 'u_star',
                     'u_shootA', 'u_shootB', 'u_shower', 'u_aurora', 'u_dark'];
   const EGG_DEFS = { milky: 'EGG_MILKY', shower: 'EGG_SHOWER', aurora: 'EGG_AURORA', dark: 'EGG_DARK' };
   const programs = new Map();
   const ALL = Object.keys(EGG_DEFS);
   let buf, cur = null;
-
   // shader variants are compiled on demand and cached by key
   const request = eggs => {
     const key = eggs.slice().sort().join('+') || 'base';
@@ -565,7 +602,8 @@ function initWebGL() {
     const defs = eggs.map(e => `#define ${EGG_DEFS[e]}
 `).join('')
                + `#define SHOOT_N ${eggs.includes('shower') ? SHOOTS : 2}
-`;
+`
+               + (WINTER ? '#define WINTER\n' : '');
     const prog = gl.createProgram();
     const vs = gl.createShader(gl.VERTEX_SHADER), fs = gl.createShader(gl.FRAGMENT_SHADER);
     gl.shaderSource(vs, VERT);
@@ -593,6 +631,7 @@ function initWebGL() {
     p.aPos = gl.getAttribLocation(p.prog, 'a_pos');
     gl.useProgram(p.prog);
     gl.uniform3fv(gl.getUniformLocation(p.prog, 'u_col'), new Float32Array(PALETTE.flatMap(hexToRgb01)));
+    gl.uniform1i(gl.getUniformLocation(p.prog, 'u_noise'), 0);
     p.ready = true;
     return true;
   };
@@ -637,6 +676,12 @@ function initWebGL() {
     else root.style.removeProperty('--egg-accent');
     root.classList.toggle('egg-accent', !!top);
   };
+
+  // the page's darkening is done in the shader, on the sky gradient only, so the stars and moon stay bright;
+  // #page-overlay, which darkens everything, is left for the 2d fallback
+  const dimCol = new Float32Array(getComputedStyle(document.documentElement).getPropertyValue('--overlay-rgb')
+    .trim().split(/\s+/).map(v => +v / 255));
+  document.getElementById('page-overlay')?.style.setProperty('display', 'none');
 
   // only one egg can be on at a time. eggs.js sends egg:set events
   const eggSwitch = {};
@@ -706,6 +751,7 @@ function initWebGL() {
     gl.uniform2f(loc.u_res, canvas.width / SUB, canvas.height / SUB);
     gl.uniform1f(loc.u_time, time);
     gl.uniform1f(loc.u_milky, milky.v);
+    gl.uniform3fv(loc.u_dimCol, dimCol);
     const rd = new Float32Array(RIPPLES * 4);
     ripples.forEach((rp, i) => {
       const age = time - rp.at;
@@ -851,6 +897,7 @@ function initWebGL() {
 
   document.addEventListener('pointerdown', e => {
     if (prefersReducedMotion.matches || e.button !== 0) return;
+    if (WINTER) return;  // winter: no ripples on the ice; a tap breathes on it instead (breath.js)
     addRipple(e.clientX, e.clientY, 0.7 + Math.random() ** 1.5 * 0.9);
     if (!onBackground(e.target)) return;
     e.preventDefault();

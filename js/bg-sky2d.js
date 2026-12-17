@@ -3,6 +3,7 @@ import {
   PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS, STAR_COUNT, STAR_LIFE, STAR_SCALE,
   MOON_R, SHOOT_LIFE, SHOOT_BEND, SHOOT_SCALE,
 } from './sky-config.js';
+import { WINTER } from './winter.js';
 
 // fallback sky for browsers without WebGL: a lighter Canvas 2D port of the shader in bg.js.
 // Only loaded by bg.js through import() when WebGL is missing or the shader fails.
@@ -13,6 +14,13 @@ import {
 //
 // All coordinates are in art pixels with y pointing up, like gl_FragCoord in the shader.
 // The image is flipped when it is copied to the canvas.
+
+// accent colours: purple at night, Catppuccin blues in winter (same as the shader's defines)
+const GLOW = WINTER ? [0.45, 0.62, 0.95] : [0.62, 0.45, 0.92];
+const MOON_G1 = WINTER ? [0.45, 0.65, 0.98] : [0.62, 0.52, 1.0];
+const MOON_G2 = WINTER ? [0.78, 0.86, 1.0] : [0.84, 0.78, 1.0];
+const starRGB = WINTER ? sp => [0.54 + 0.4 * sp, 0.86 + 0.11 * sp, 0.92 + 0.08 * sp]
+                       : sp => [1, 0.84 + 0.13 * sp, 0.2 + 0.65 * sp];
 
 const GRID = 4;          // gradient grid step, in art pixels
 const FRAME_MS = 1000 / 30;
@@ -99,7 +107,7 @@ const resize = () => {
 
 // soft moving gradient (domain warp + palette), evaluated once per grid node
 const fillGrid = time => {
-  const t = time * 0.8;
+  const t = time * (WINTER ? 0.25 : 0.8);
   const asp = W / H;
   const sx = asp * 2.4, sy = 2.4;
   for (let j = 0; j < gh; j++) {
@@ -187,7 +195,7 @@ const drawStars = () => {
     const fade = fadeIn * Math.min(1, life * 2.5);
     const glowA = 0.45 * size * fadeIn;
     const sp = 0.5 + 0.5 * Math.sin(age * 16 + i * 2.1);
-    const cr = 1, cg = 0.84 + 0.13 * sp, cb = 0.2 + 0.65 * sp;
+    const [cr, cg, cb] = starRGB(sp);
     const cx = st.x + 0.5, cy = st.y + 0.5;
     const R = Math.ceil(5 * st.s) + 1;
     const y0 = Math.max(0, st.y - R), y1 = Math.min(H - 1, st.y + R);
@@ -200,7 +208,7 @@ const drawStars = () => {
         const o = offs(x, y);
         let glow = Math.exp(-rr / glowK) * glowA;
         glow = Math.floor(glow * 6 + bayer(x + rowShift[y], y)) / 6;
-        if (glow > 0) mixAt(o, 0.62, 0.45, 0.92, glow);
+        if (glow > 0) mixAt(o, GLOW[0], GLOW[1], GLOW[2], glow);
         const core = Math.exp(-rr / coreK);
         const rays = Math.max(Math.exp(-ry * ry / 0.03) * Math.max(0, 1 - Math.abs(rx) / L),
                               Math.exp(-rx * rx / 0.03) * Math.max(0, 1 - Math.abs(ry) / L));
@@ -213,7 +221,12 @@ const drawStars = () => {
 };
 
 // colours of the tail segments, from the head backwards: [limit, tail rgb, core rgb, alpha]
-const TAIL = [
+const TAIL = WINTER ? [
+  [0.1, [0.804, 0.839, 0.957], [1.0, 0.98, 0.94], 1.0],
+  [0.4, [0.537, 0.863, 0.922], [0.88, 0.94, 1.0], 1.0],
+  [0.7, [0.455, 0.78, 0.925], [0.804, 0.839, 0.957], 0.8],
+  [1.0, [0.3, 0.45, 0.72], [0.537, 0.863, 0.922], 0.55],
+] : [
   [0.1, [0.961, 0.761, 0.906], [1.0, 0.98, 0.94], 1.0],
   [0.4, [0.796, 0.651, 0.969], [0.98, 0.86, 0.95], 1.0],
   [0.7, [0.6, 0.47, 0.82], [0.961, 0.761, 0.906], 0.8],
@@ -270,7 +283,7 @@ const drawShoots = () => {
           const o = offs(x, y);
           if (side < hw * 0.4) mixAt(o, seg[2][0], seg[2][1], seg[2][2], seg[3] * fa);
           else if (side < hw) mixAt(o, seg[1][0], seg[1][1], seg[1][2], seg[3] * fa);
-          else if (side < hw + 0.75 && f < 0.65) mixAt(o, 0.42, 0.28, 0.58, 0.6 * fa);
+          else if (side < hw + 0.75 && f < 0.65) mixAt(o, ...(WINTER ? [0.2, 0.32, 0.58] : [0.42, 0.28, 0.58]), 0.6 * fa);
         }
       }
     }
@@ -291,12 +304,12 @@ const drawShoots = () => {
         const o = offs(x, y);
         let hg = Math.exp(-rr / 5.2) * 0.45 * fade;
         hg = Math.floor(hg * 6 + bayer(x + rowShift[y], y)) / 6;
-        if (hg > 0) mixAt(o, 0.62, 0.45, 0.92, hg);
+        if (hg > 0) mixAt(o, GLOW[0], GLOW[1], GLOW[2], hg);
         const core = Math.exp(-rr / 1.8);
         const rays = Math.max(Math.exp(-ry * ry * 10) * Math.max(0, 1 - Math.abs(rx) / 4.5),
                               Math.exp(-rx * rx * 10) * Math.max(0, 1 - Math.abs(ry) / 4.5));
         const a = Math.floor(Math.min(1, Math.max(core, rays) * fade) * 4 + 0.3) / 4;
-        if (a > 0) mixAt(o, 1, 0.84 + 0.13 * sp, 0.2 + 0.65 * sp, a);
+        if (a > 0) { const [r, g, b] = starRGB(sp); mixAt(o, r, g, b, a); }
       }
     }
   }
@@ -312,7 +325,7 @@ const draw = () => {
   // the shader wobbles each row sideways a little; per row here (the tiny vertical wobble is skipped)
   for (let y = 0; y < H; y++) {
     const fy = y + 0.5;
-    const dx = Math.sin(fy * 0.45 + time * 1.3) * 0.35 + Math.sin(fy * 0.13 - time * 0.6) * 0.3;
+    const dx = WINTER ? 0 : Math.sin(fy * 0.45 + time * 1.3) * 0.35 + Math.sin(fy * 0.13 - time * 0.6) * 0.3;
     rowDx[y] = dx;
     rowShift[y] = Math.floor(0.5 + dx);
   }
@@ -349,8 +362,8 @@ const draw = () => {
         const md = Math.sqrt(ox * ox + oy * oy);
         const mOut = Math.max(md - MOON_R, 0);
         const o = offs(x, y);
-        mixAt(o, 0.62, 0.52, 1.0, 0.3 * Math.exp(-mOut / (MOON_R * 2.6)));
-        mixAt(o, 0.84, 0.78, 1.0, pulse * Math.exp(-mOut / (MOON_R * 1.05)));
+        mixAt(o, MOON_G1[0], MOON_G1[1], MOON_G1[2], 0.3 * Math.exp(-mOut / (MOON_R * 2.6)));
+        mixAt(o, MOON_G2[0], MOON_G2[1], MOON_G2[2], pulse * Math.exp(-mOut / (MOON_R * 1.05)));
         const e = md - MOON_R - 0.6;
         mixAt(o, 0.97, 0.95, 1.0, 0.85 * Math.exp(-e * e / 0.9));
       }

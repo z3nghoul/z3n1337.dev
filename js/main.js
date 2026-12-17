@@ -1,4 +1,5 @@
 // entry point: every module sets itself up when it is imported
+import './winter.js';
 import './loader.js';
 import './mail.js';
 import './debug.js';
@@ -12,6 +13,8 @@ import './copy.js';
 import './steam.js';
 import './player.js';
 import './player-glow.js';
+import './snow.js';
+import './breath.js';
 
 // footer year and the random title / splash text
 document.getElementById('footer-year').textContent = new Date().getFullYear();

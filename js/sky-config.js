@@ -1,5 +1,18 @@
+import { WINTER } from './winter.js';
+
 // settings shared by the WebGL sky (bg.js) and its Canvas 2D fallback (bg-sky2d.js)
-export const PALETTE = [
+// winter: Catppuccin blues (Latte Blue/Sky/Lavender, Frappé and Mocha Blue, Sapphire, Sky, Lavender)
+const WINTER_PALETTE = [
+  '#1e66f5',
+  '#8caaee',
+  '#89dceb',
+  '#7287fd',
+  '#04a5e5',
+  '#b4befe',
+  '#74c7ec',
+  '#89b4fa',
+];
+const NIGHT_PALETTE = [
   '#5b4a8a',
   '#8b6bc0',
   '#cba6f7',
@@ -9,6 +22,7 @@ export const PALETTE = [
   '#7287c8',
   '#6a4fa3',
 ];
+export const PALETTE = WINTER ? WINTER_PALETTE : NIGHT_PALETTE;
 
 // size of one art pixel on screen (smaller on phones)
 export const PIXEL_SIZE = window.matchMedia('(max-width: 600px)').matches ? 3 : 5;
