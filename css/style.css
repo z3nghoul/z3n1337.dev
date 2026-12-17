@@ -965,8 +965,12 @@ div.link-item { cursor: pointer; }
 .qa-toggle { --gutter: 22px; }
 @media (min-width: 901px) {
   #qa-row { display: none; }
+  /* out of the flow, grows up from the button, so opening it moves nothing else on the page */
+  .side { position: relative; }
   .qa[open] {
-    position: static;
+    position: absolute;
+    inset: auto 0 100% auto;
+    margin: 0 0 8px;
     display: flex;
     flex-direction: column;
     width: 356px;
