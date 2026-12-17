@@ -928,10 +928,22 @@ div.link-item { cursor: pointer; }
   color: #fff;
   background: rgb(var(--mantle-rgb) / 0.6);
   border: 2px solid var(--surface2);
-  &:focus { outline: none; border-color: rgb(var(--qc)); }
+  transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease), background-color 0.3s var(--ease);
+  &:focus {
+    outline: none;
+    border-color: rgb(var(--qc));
+    background-color: rgb(var(--mantle-rgb) / 0.8);
+    box-shadow: 0 0 10px rgb(var(--qc) / 0.4);
+    animation: qa-focus 1.6s ease-in-out 0.3s infinite alternate;
+  }
+}
+@keyframes qa-focus {
+  from { box-shadow: 0 0 10px rgb(var(--qc) / 0.4); }
+  to   { box-shadow: 0 0 16px rgb(var(--qc) / 0.65); }
 }
 .qa-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.qa-status { flex: 1; font-size: 13px; color: var(--mauve); }
+/* at most two lines, no taller than the send button, so a message never pushes the wall's content around */
+.qa-status { flex: 1; height: 2.4em; overflow: hidden; display: flex; align-items: center; font-size: 12px; line-height: 1.2; color: var(--mauve); }
 .qa-count { font-size: 12px; color: rgb(var(--white-rgb) / 0.5); }
 .qa-list {
   list-style: none;
