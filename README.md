@@ -124,6 +124,8 @@ Replying again changes the answer, replying `/del` deletes it, and a question I 
 Setup, once (run from `cloudflare/`):
 
 1. **Bot token.** In Telegram, message [@BotFather](https://t.me/BotFather), send `/newbot`, pick a name and a username. It answers with the token.
+   Then in BotFather: `/mybots` → your bot → Bot Settings → Allow Groups? → **Turn groups off**, so nobody can add it to a group.
+   The worker answers only your own user id in your private chat with the bot and stays silent for everyone else.
 2. **Chat id.** Send your new bot any message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser. The number at `"chat":{"id":...}` is your chat id.
 3. **D1 database.**
    ```bash

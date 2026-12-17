@@ -89,8 +89,10 @@ async function webhook(request, env) {
     return new Response('forbidden', { status: 403 });
   }
   const msg = (await request.json().catch(() => ({}))).message;
-  // only my own chat; anything else is ignored. Always 200, or Telegram keeps retrying
-  if (!msg?.text || String(msg.chat?.id) !== String(env.TG_CHAT_ID)) return new Response('ok');
+  // only me, in my private chat with the bot (in a private chat the chat id is my user id).
+  // Anyone else, and any group the bot is added to, gets silence. Always 200, or Telegram keeps retrying
+  const me = String(env.TG_CHAT_ID);
+  if (!msg?.text || String(msg.chat?.id) !== me || String(msg.from?.id) !== me) return new Response('ok');
 
   const say = text => tg(env, 'sendMessage', { chat_id: msg.chat.id, text, reply_to_message_id: msg.message_id });
   const replyTo = msg.reply_to_message?.message_id;
