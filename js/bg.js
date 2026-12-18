@@ -1,10 +1,11 @@
 import { prefersReducedMotion } from './config.js';
+import { launch } from './meteors.js';
 import { debugToggle } from './debug.js';
 import { progress, ready } from './loader.js';
 import { WINTER } from './winter.js';
 import {
   PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS, STAR_COUNT, STAR_LIFE, STAR_SCALE,
-  MOON_R, SHOOT_LIFE, SHOOT_BEND, SHOOT_SCALE,
+  MOON_R,
 } from './sky-config.js';
 
 // night sky drawn by a WebGL fragment shader on a small canvas, scaled up so it looks like pixel art.
@@ -14,7 +15,7 @@ import {
 // SUB is how many canvas pixels make one art pixel
 const SUB = 4;
 // how many shooting stars, ripples and trail points, and their lifetimes in seconds
-const SHOOTS = 10;
+const SHOOTS = 24;
 const RIPPLES = 8;
 const TRAIL = 24;
 const TRAIL_LIFE = 2.2;
@@ -72,8 +73,6 @@ uniform float u_trailEnd;
 uniform vec4  u_rip[${RIPPLES}];
 uniform vec3  u_col[N];
 uniform vec4  u_star[${STAR_COUNT}];
-uniform vec4  u_shootA[${SHOOTS}];
-uniform vec4  u_shootB[${SHOOTS}];
 uniform float u_shower;
 uniform float u_aurora;
 uniform float u_dark;
@@ -465,66 +464,6 @@ void main() {
     c = mix(c, m, mVis);
   }
 
-  for (int si = 0; si < SHOOT_N; si++) {
-    float u_shootAge = u_shootB[si].x;
-    if (u_shootAge < 0.0) continue;
-    float u_shootScale = u_shootB[si].y;
-    vec2 p0 = u_shootA[si].xy;
-    float life = 1.0 - u_shootAge / ${SHOOT_LIFE.toFixed(2)};
-    float fade = min(1.0, life * 3.0);
-    vec2 v = u_shootA[si].zw;
-    vec2 dir = normalize(v);
-    vec2 acc = u_shootB[si].zw;
-    #define SHOOT_POS(tt) (p0 + v * (tt) + 0.5 * acc * (tt) * (tt) + 0.5)
-    vec2 head = SHOOT_POS(u_shootAge);
-    float shimmer = 0.5 + 0.5 * sin(u_shootAge * 20.0);
-
-    vec2 q = ap + 0.5;
-    float tailLen = 65.0 * min(1.0, u_shootAge * 3.0) * u_shootScale;
-    float tailT = min(tailLen / length(v), u_shootAge);
-    float best = 1e9, bestF = 0.0;
-    for (int k = 0; k < 8; k++) {
-      float fk = float(k);
-      vec2 pa = SHOOT_POS(u_shootAge - tailT * fk / 8.0);
-      vec2 pb = SHOOT_POS(u_shootAge - tailT * (fk + 1.0) / 8.0);
-      vec2 ab = pb - pa;
-      float h = clamp(dot(q - pa, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
-      float dd = length(q - pa - ab * h);
-      if (dd < best) { best = dd; bestF = (fk + h) / 8.0; }
-    }
-    float side = best / u_shootScale;
-    float f = bestF * tailT * length(v) / max(tailLen, 1e-3);
-    if (f < 1.0 && tailT > 0.0) {
-      float hw = f < 0.3 ? 1.3 : (f < 0.65 ? 0.9 : 0.55);
-      vec3 tc, cc; float ta;
-      if (f < 0.1)       { tc = TAIL_1; cc = vec3(1.0, 0.98, 0.94); ta = 1.0;  }
-      else if (f < 0.4)  { tc = TAIL_2; cc = TAIL_C2; ta = 1.0;  }
-      else if (f < 0.7)  { tc = TAIL_3; cc = TAIL_1; ta = 0.8; }
-      else               { tc = TAIL_4; cc = TAIL_2; ta = 0.55; }
-      float fa = floor(fade * 4.0 + 0.5) / 4.0;
-      if (side < hw * 0.4) {
-        c = mix(c, cc, ta * fa);
-      } else if (side < hw) {
-        c = mix(c, tc, ta * fa);
-      } else if (side < hw + 0.75 && f < 0.65) {
-        c = mix(c, TAIL_H, 0.6 * fa);
-      }
-    }
-
-    vec2 r = (fc - head) / (u_shootScale * 1.5);
-
-    float hg = exp(-dot(r, r) / 5.2) * 0.45 * fade;
-    hg = floor(hg * 6.0 + bayer4(ap)) / 6.0;
-    c = mix(c, GLOW_C, hg);
-    float L = 4.5;
-    float core = exp(-dot(r, r) / 1.8);
-    float rays = max(exp(-r.y * r.y * 10.0) * max(0.0, 1.0 - abs(r.x) / L),
-                     exp(-r.x * r.x * 10.0) * max(0.0, 1.0 - abs(r.y) / L));
-    float a = floor(clamp(max(core, rays) * fade, 0.0, 1.0) * 4.0 + 0.3) / 4.0;
-    c = mix(c, mix(STAR_A, STAR_B, shimmer), a);
-  }
-
-
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -589,7 +528,7 @@ function initWebGL() {
   const par = gl.getExtension('KHR_parallel_shader_compile');
   // values passed from js to the shader every frame
   const UNIFORMS = ['u_res', 'u_time', 'u_milky', 'u_dimCol', 'u_rip', 'u_trail', 'u_trailEnd', 'u_star',
-                    'u_shootA', 'u_shootB', 'u_shower', 'u_aurora', 'u_dark'];
+                    'u_shower', 'u_aurora', 'u_dark'];
   const EGG_DEFS = { milky: 'EGG_MILKY', shower: 'EGG_SHOWER', aurora: 'EGG_AURORA', dark: 'EGG_DARK' };
   const programs = new Map();
   const ALL = Object.keys(EGG_DEFS);
@@ -601,8 +540,6 @@ function initWebGL() {
     if (p) return p;
     const defs = eggs.map(e => `#define ${EGG_DEFS[e]}
 `).join('')
-               + `#define SHOOT_N ${eggs.includes('shower') ? SHOOTS : 2}
-`
                + (WINTER ? '#define WINTER\n' : '');
     const prog = gl.createProgram();
     const vs = gl.createShader(gl.VERTEX_SHADER), fs = gl.createShader(gl.FRAGMENT_SHADER);
@@ -718,7 +655,6 @@ function initWebGL() {
   const trail = [];
   const ripples = Array.from({ length: RIPPLES }, () => ({ x: 0, y: 0, s: 1, at: -1e9 }));
   const stars = Array.from({ length: STAR_COUNT }, () => ({ x: 0, y: 0, s: 1, at: -1e9 }));
-  const shoots = Array.from({ length: SHOOTS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, s: 1, at: -1e9 }));
   let nextShoot = 0.5 + Math.random();
 
   const shower = { on: false, v: 0, side: 1, ang: 0.6, next: 0 };
@@ -775,14 +711,6 @@ function initWebGL() {
       sd[i * 4] = st.x; sd[i * 4 + 1] = st.y; sd[i * 4 + 2] = age < STAR_LIFE ? age : -1; sd[i * 4 + 3] = st.s;
     });
     gl.uniform4fv(loc.u_star, sd);
-    const sA = new Float32Array(SHOOTS * 4), sB = new Float32Array(SHOOTS * 4);
-    shoots.forEach((sh, i) => {
-      const age = time - sh.at;
-      sA.set([sh.x, sh.y, sh.vx, sh.vy], i * 4);
-      sB.set([age < SHOOT_LIFE ? age : -1, sh.s, sh.ax, sh.ay], i * 4);
-    });
-    gl.uniform4fv(loc.u_shootA, sA);
-    gl.uniform4fv(loc.u_shootB, sB);
     gl.uniform1f(loc.u_shower, shower.v);
     gl.uniform1f(loc.u_aurora, aurora.v);
     gl.uniform1f(loc.u_dark, dark.v);
@@ -812,27 +740,6 @@ function initWebGL() {
     if (prefersReducedMotion.matches) still();
   };
 
-  const launch = (side, ang, speedMul, top, slots = 2) => {
-    const sh = shoots.slice(0, slots).find(x => time - x.at >= SHOOT_LIFE);
-    if (!sh) return;
-    const w = canvas.width / SUB, h = canvas.height / SUB;
-    const dist = (Math.min(w, h) * 0.5 + 30) * (0.7 + Math.random() * 0.6);
-    const speed = dist / 0.9 * speedMul;
-    sh.x = top < 0.7 ? Math.random() * w * 1.2 - w * 0.1 * side
-         : side > 0 ? Math.random() * w * 0.7 : w - Math.random() * w * 0.7;
-    sh.y = h * (top + Math.random() * (0.98 - top));
-    sh.vx = side * speed * Math.cos(ang);
-    sh.vy = -speed * Math.sin(ang);
-
-    const turn = SHOOT_BEND * (1 + Math.random() ** 2);
-    const bend = turn * speed / SHOOT_LIFE;
-    let px = -sh.vy / speed, py = sh.vx / speed;
-    if (py > 0) { px = -px; py = -py; }
-    sh.ax = px * bend; sh.ay = py * bend;
-    sh.s = SHOOT_SCALE * Math.pow(1.5, Math.random() * 2 - 1);
-    sh.at = time;
-  };
-
   const frame = now => {
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
@@ -849,13 +756,13 @@ function initWebGL() {
     }
     if (!shower.on && aurora.target === 0 && dark.target === 0 && time >= nextShoot) {
       const side = Math.random() < 0.5 ? -1 : 1;
-      launch(side, (15 + Math.random() * 50) * Math.PI / 180, 1, 0.75);
-      nextShoot = time + SHOOT_LIFE + Math.random() * 1.0;
+      launch({ side, ang: (12 + Math.random() * 43) * Math.PI / 180 });
+      nextShoot = time + 0.9 + Math.random() * 1.4;
     }
     if (shower.on && eggReady && dark.target === 0 && time >= shower.next) {
       const jitter = (Math.random() - 0.5) * 0.12;
-      launch(shower.side, shower.ang + jitter, 1.25, 0.5, SHOOTS);
-      shower.next = time + 0.08 + Math.random() * 0.22;
+      launch({ side: shower.side, ang: shower.ang + jitter, speedMul: 1.25, top: 0.65, max: SHOOTS });
+      shower.next = time + 0.03 + Math.random() * 0.1;
     }
 
     // values fade towards their targets, so effects blend in and out smoothly

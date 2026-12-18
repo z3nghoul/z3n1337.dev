@@ -35,4 +35,3 @@ export const STAR_SCALE = 1.04;
 export const MOON_R = 9;
 export const SHOOT_LIFE = 1.6;
 export const SHOOT_BEND = 0.35;
-export const SHOOT_SCALE = 0.77;

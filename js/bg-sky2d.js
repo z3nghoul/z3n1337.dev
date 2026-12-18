@@ -1,7 +1,8 @@
 import { prefersReducedMotion } from './config.js';
+import { launch } from './meteors.js';
 import {
   PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS, STAR_COUNT, STAR_LIFE, STAR_SCALE,
-  MOON_R, SHOOT_LIFE, SHOOT_BEND, SHOOT_SCALE,
+  MOON_R,
 } from './sky-config.js';
 import { WINTER } from './winter.js';
 
@@ -24,7 +25,6 @@ const starRGB = WINTER ? sp => [0.54 + 0.4 * sp, 0.86 + 0.11 * sp, 0.92 + 0.08 *
 
 const GRID = 4;          // gradient grid step, in art pixels
 const FRAME_MS = 1000 / 30;
-const SHOOT_SLOTS = 2;   // the base shader draws 2 shooting stars at most
 const STEPS = COLOR_STEPS - 1;
 
 let canvas = document.getElementById('bg');
@@ -155,31 +155,9 @@ const offs = (x, y) => (y * W + x) * 3;
 
 // sprites
 const stars = Array.from({ length: STAR_COUNT }, () => ({ x: 0, y: 0, s: 1, at: -1e9 }));
-const shoots = Array.from({ length: SHOOT_SLOTS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, s: 1, at: -1e9 }));
 let time = 0, last = 0, lastDraw = 0, raf = 0;
 let nextStar = 0.5;
 let nextShoot = 0.5 + Math.random();
-
-const launch = (side, ang, speedMul, top) => {
-  const sh = shoots.find(x => time - x.at >= SHOOT_LIFE);
-  if (!sh) return;
-  const w = W, h = H;
-  const dist = (Math.min(w, h) * 0.5 + 30) * (0.7 + Math.random() * 0.6);
-  const speed = dist / 0.9 * speedMul;
-  sh.x = top < 0.7 ? Math.random() * w * 1.2 - w * 0.1 * side
-       : side > 0 ? Math.random() * w * 0.7 : w - Math.random() * w * 0.7;
-  sh.y = h * (top + Math.random() * (0.98 - top));
-  sh.vx = side * speed * Math.cos(ang);
-  sh.vy = -speed * Math.sin(ang);
-
-  const turn = SHOOT_BEND * (1 + Math.random() ** 2);
-  const bend = turn * speed / SHOOT_LIFE;
-  let px = -sh.vy / speed, py = sh.vx / speed;
-  if (py > 0) { px = -px; py = -py; }
-  sh.ax = px * bend; sh.ay = py * bend;
-  sh.s = SHOOT_SCALE * Math.pow(1.5, Math.random() * 2 - 1);
-  sh.at = time;
-};
 
 const drawStars = () => {
   for (let i = 0; i < STAR_COUNT; i++) {
@@ -220,100 +198,6 @@ const drawStars = () => {
   }
 };
 
-// colours of the tail segments, from the head backwards: [limit, tail rgb, core rgb, alpha]
-const TAIL = WINTER ? [
-  [0.1, [0.804, 0.839, 0.957], [1.0, 0.98, 0.94], 1.0],
-  [0.4, [0.537, 0.863, 0.922], [0.88, 0.94, 1.0], 1.0],
-  [0.7, [0.455, 0.78, 0.925], [0.804, 0.839, 0.957], 0.8],
-  [1.0, [0.3, 0.45, 0.72], [0.537, 0.863, 0.922], 0.55],
-] : [
-  [0.1, [0.961, 0.761, 0.906], [1.0, 0.98, 0.94], 1.0],
-  [0.4, [0.796, 0.651, 0.969], [0.98, 0.86, 0.95], 1.0],
-  [0.7, [0.6, 0.47, 0.82], [0.961, 0.761, 0.906], 0.8],
-  [1.0, [0.45, 0.34, 0.66], [0.796, 0.651, 0.969], 0.55],
-];
-const pts = new Float32Array(18);
-
-const drawShoots = () => {
-  for (const sh of shoots) {
-    const age = time - sh.at;
-    if (age < 0 || age >= SHOOT_LIFE) continue;
-    const s = sh.s;
-    const life = 1 - age / SHOOT_LIFE;
-    const fade = Math.min(1, life * 3);
-    const fa = Math.floor(fade * 4 + 0.5) / 4;
-    const vlen = Math.hypot(sh.vx, sh.vy);
-    const pos = (tt, k) => {
-      pts[k * 2]     = sh.x + sh.vx * tt + 0.5 * sh.ax * tt * tt + 0.5;
-      pts[k * 2 + 1] = sh.y + sh.vy * tt + 0.5 * sh.ay * tt * tt + 0.5;
-    };
-
-    // tail: 8 segments along the curved path, pixel colour depends on distance from it
-    const tailLen = 65 * Math.min(1, age * 3) * s;
-    const tailT = Math.min(tailLen / vlen, age);
-    if (tailT > 0) {
-      let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-      for (let k = 0; k <= 8; k++) {
-        pos(age - tailT * k / 8, k);
-        minX = Math.min(minX, pts[k * 2]); maxX = Math.max(maxX, pts[k * 2]);
-        minY = Math.min(minY, pts[k * 2 + 1]); maxY = Math.max(maxY, pts[k * 2 + 1]);
-      }
-      const pad = (1.3 + 0.75) * s + 2;
-      const x0 = Math.max(0, Math.floor(minX - pad)), x1 = Math.min(W - 1, Math.ceil(maxX + pad));
-      const y0 = Math.max(0, Math.floor(minY - pad)), y1 = Math.min(H - 1, Math.ceil(maxY + pad));
-      const toF = tailT * vlen / Math.max(tailLen, 1e-3);
-      for (let y = y0; y <= y1; y++) {
-        const qy = y + 0.5;
-        for (let x = x0; x <= x1; x++) {
-          const qx = x + rowShift[y] + 0.5;
-          let best = 1e9, bestF = 0;
-          for (let k = 0; k < 8; k++) {
-            const ax = pts[k * 2], ay = pts[k * 2 + 1];
-            const bx = pts[k * 2 + 2] - ax, by = pts[k * 2 + 3] - ay;
-            const h = Math.min(1, Math.max(0, ((qx - ax) * bx + (qy - ay) * by) / Math.max(bx * bx + by * by, 1e-4)));
-            const dx = qx - ax - bx * h, dy = qy - ay - by * h;
-            const dd = Math.sqrt(dx * dx + dy * dy);
-            if (dd < best) { best = dd; bestF = (k + h) / 8; }
-          }
-          const side = best / s;
-          const f = bestF * toF;
-          if (f >= 1) continue;
-          const hw = f < 0.3 ? 1.3 : (f < 0.65 ? 0.9 : 0.55);
-          const seg = TAIL[f < 0.1 ? 0 : f < 0.4 ? 1 : f < 0.7 ? 2 : 3];
-          const o = offs(x, y);
-          if (side < hw * 0.4) mixAt(o, seg[2][0], seg[2][1], seg[2][2], seg[3] * fa);
-          else if (side < hw) mixAt(o, seg[1][0], seg[1][1], seg[1][2], seg[3] * fa);
-          else if (side < hw + 0.75 && f < 0.65) mixAt(o, ...(WINTER ? [0.2, 0.32, 0.58] : [0.42, 0.28, 0.58]), 0.6 * fa);
-        }
-      }
-    }
-
-    // head: a star with a purple glow
-    pos(age, 0);
-    const hx = pts[0], hy = pts[1];
-    const hs = s * 1.5;
-    const sp = 0.5 + 0.5 * Math.sin(age * 20);
-    const R = Math.ceil(5 * hs) + 1;
-    const x0 = Math.max(0, Math.floor(hx - R)), x1 = Math.min(W - 1, Math.ceil(hx + R));
-    const y0 = Math.max(0, Math.floor(hy - R)), y1 = Math.min(H - 1, Math.ceil(hy + R));
-    for (let y = y0; y <= y1; y++) {
-      const ry = (y + 0.5 - hy) / hs;
-      for (let x = x0; x <= x1; x++) {
-        const rx = (x + 0.5 + rowDx[y] - hx) / hs;
-        const rr = rx * rx + ry * ry;
-        const o = offs(x, y);
-        let hg = Math.exp(-rr / 5.2) * 0.45 * fade;
-        hg = Math.floor(hg * 6 + bayer(x + rowShift[y], y)) / 6;
-        if (hg > 0) mixAt(o, GLOW[0], GLOW[1], GLOW[2], hg);
-        const core = Math.exp(-rr / 1.8);
-        const rays = Math.max(Math.exp(-ry * ry * 10) * Math.max(0, 1 - Math.abs(rx) / 4.5),
-                              Math.exp(-rx * rx * 10) * Math.max(0, 1 - Math.abs(ry) / 4.5));
-        const a = Math.floor(Math.min(1, Math.max(core, rays) * fade) * 4 + 0.3) / 4;
-        if (a > 0) { const [r, g, b] = starRGB(sp); mixAt(o, r, g, b, a); }
-      }
-    }
-  }
-};
 
 // stats for ?debug: average draw time in ms
 const stats = { sum: 0, n: 0, since: 0 };
@@ -407,8 +291,6 @@ const draw = () => {
     }
   }
 
-  // 6. shooting stars
-  drawShoots();
 
   // float buffer -> bytes, flipping y so that up is up
   for (let y = 0; y < H; y++) {
@@ -450,8 +332,8 @@ const frame = now => {
   }
   if (time >= nextShoot) {
     const side = Math.random() < 0.5 ? -1 : 1;
-    launch(side, (15 + Math.random() * 50) * Math.PI / 180, 1, 0.75);
-    nextShoot = time + SHOOT_LIFE + Math.random() * 1.0;
+    launch({ side, ang: (12 + Math.random() * 43) * Math.PI / 180 });
+    nextShoot = time + 0.9 + Math.random() * 1.4;
   }
   draw();
 };

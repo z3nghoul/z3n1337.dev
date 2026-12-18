@@ -415,8 +415,6 @@ canvas#bg {
   left: 0;
   top: 0;
   pointer-events: none;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 html.egg-hover, html.egg-hover * { cursor: pointer !important; }
 .egg-moon {
@@ -1005,3 +1003,17 @@ div.link-item { cursor: pointer; }
   }
 }
 
+
+/* shooting stars (js/meteors.js): a full-resolution canvas above the sky; ?stars=hd switches it to full resolution */
+.meteor-sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+html.meteor-pixel .meteor-sky {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
