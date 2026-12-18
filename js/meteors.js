@@ -61,6 +61,23 @@ export function drawMeteor(ctx, pos, age, o) {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    // a thin bright core line that pulses along the tail, so the body is not one flat gradient
+    ctx.lineWidth = Math.max(size * 0.45, 0.8);
+    for (let i = 0; i < N * 0.75; i++) {
+      const f = i / N, pulse = 0.65 + 0.35 * Math.sin(i * 1.3 - age * 28);
+      ctx.strokeStyle = rgba(f < 0.3 ? pal.hot : pal.mid, a * (1 - f) ** 1.1 * pulse);
+      ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke();
+    }
+    // sparks shed behind the head, they change every ~0.1 s
+    const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
+    const step = Math.floor(age * 9), cell = Math.max(1.2, size * 0.6);
+    for (let k = 0; k < 9; k++) {
+      const i = 2 + Math.floor(rnd(step * 17 + k) * N * 0.7), q = P[i];
+      const tx = P[i + 1][0] - P[i - 1][0], ty = P[i + 1][1] - P[i - 1][1], l = Math.hypot(tx, ty) || 1;
+      const off = (rnd(step * 31 + k * 7) - 0.5) * size * 8;
+      ctx.fillStyle = rgba(pal.mid, a * (1 - i / N) * (0.5 + 0.5 * rnd(step * 5 + k)));
+      ctx.fillRect(q[0] - ty / l * off - cell / 2, q[1] + tx / l * off - cell / 2, cell, cell);
+    }
   }
 
   // head: a burst at the start that settles down, a soft glow, a hot core and slowly turning rays
