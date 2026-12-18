@@ -92,8 +92,8 @@ const TW = WINTER ? { a: [138, 219, 235], b: [240, 247, 255], glow: [115, 158, 2
                   : { a: [255, 214, 51], b: [255, 247, 217], glow: [158, 115, 235] };
 function drawTwinkle(ctx, t, now) {
   const age = (now - t.t0) / 1000;
-  const size = Math.sin(Math.PI * age / STAR_LIFE);
-  const a = Math.min(1, age * 6) * Math.min(1, (1 - age / STAR_LIFE) * 2.5);
+  const size = Math.sin(Math.PI * age / t.life);
+  const a = Math.min(1, age * 6) * Math.min(1, (1 - age / t.life) * 2.5);
   const sp = 0.5 + 0.5 * Math.sin(age * 16 + t.ph);
   const col = TW.a.map((v, i) => v + (TW.b[i] - v) * sp);
   const u = 3.3 * t.s;
@@ -105,7 +105,7 @@ function drawTwinkle(ctx, t, now) {
   g.addColorStop(1, rgba(TW.glow, 0));
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(t.x, t.y, u * 3, 0, Math.PI * 2); ctx.fill();
-  const cr = u * (0.3 + 0.4 * size);
+  const cr = u * (0.25 + 0.3 * size);
   const c = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, cr * 2);
   c.addColorStop(0, rgba(col, a));
   c.addColorStop(0.35, rgba(col, 0.6 * a));
@@ -114,7 +114,8 @@ function drawTwinkle(ctx, t, now) {
   ctx.beginPath(); ctx.arc(t.x, t.y, cr * 2, 0, Math.PI * 2); ctx.fill();
   ctx.translate(t.x, t.y);
   ctx.rotate(t.rot);
-  const len = u * (1.5 + 6 * size), wd = u * 0.2;
+  // rays are always clearly longer than the core, so it never reads as a round dot
+  const len = u * (2.6 + 2.6 * size), wd = u * 0.2;
   ctx.fillStyle = rgba(col, 0.9 * a);
   for (let i = 0; i < 2; i++) {
     ctx.beginPath();
@@ -154,7 +155,7 @@ function frame(now) {
     drawMeteor(ctx, m.pos, age, { size: m.size, tail: m.tail, pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * out * out * (3 - 2 * out) });
   }
   for (let i = twinkles.length - 1; i >= 0; i--) {
-    if (now - twinkles[i].t0 >= STAR_LIFE * 1000) twinkles.splice(i, 1);
+    if (now - twinkles[i].t0 >= twinkles[i].life * 1000) twinkles.splice(i, 1);
     else drawTwinkle(ctx, twinkles[i], now);
   }
   if (moon) {
@@ -216,9 +217,10 @@ export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
 export function twinkle() {
   if (prefersReducedMotion.matches || twinkles.length >= STAR_COUNT) return;
   ensure();
+  const s = STAR_SCALE * 1.5 ** (Math.random() * 2 - 1);  // big ones shine for a shorter time
   twinkles.push({
     x: Math.random() * innerWidth, y: Math.random() * innerHeight, t0: performance.now(),
-    s: STAR_SCALE * 1.5 ** (Math.random() * 2 - 1), ph: Math.random() * 6.3, rot: Math.random() * 0.3 - 0.15,
+    s, life: STAR_LIFE * Math.min(1, 1.1 / s), ph: Math.random() * 6.3, rot: Math.random() * 0.3 - 0.15,
   });
   if (!raf) raf = requestAnimationFrame(frame);
 }
