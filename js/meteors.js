@@ -93,6 +93,7 @@ function drawTwinkle(ctx, t, now) {
   const size = Math.sin(Math.PI * age / STAR_LIFE);
   const a = Math.min(1, age * 6) * Math.min(1, (1 - age / STAR_LIFE) * 2.5);
   const sp = 0.5 + 0.5 * Math.sin(age * 16 + t.ph);
+  if (PIXEL) return drawPixelTwinkle(ctx, t, size, a, sp);
   const r = 2.6 * t.s * (0.35 + 0.65 * size);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -117,6 +118,27 @@ function drawTwinkle(ctx, t, now) {
     ctx.rotate(Math.PI / 4);
   }
   ctx.restore();
+}
+
+// pixel look: a cross of whole art pixels whose arms grow and shrink, plus a dim diagonal and halo
+function drawPixelTwinkle(ctx, t, size, a, sp) {
+  const P = PIXEL_SIZE, cx = Math.round(t.x / P), cy = Math.round(t.y / P);
+  const q = v => Math.round(v * 4) / 4;
+  const px = (dx, dy, c, al) => {
+    al = q(al);
+    if (al <= 0) return;
+    ctx.fillStyle = rgba(c, al);
+    ctx.fillRect((cx + dx) * P, (cy + dy) * P, P, P);
+  };
+  const n = Math.round((1 + 3.2 * size) * t.s);
+  const core = TWINKLE.hot.map((v, i) => v + (TWINKLE.mid[i] - v) * (1 - sp));
+  if (size > 0.3) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) px(dx, dy, TWINKLE.glow, 0.4 * a * size);
+  for (let d = 1; d <= n; d++) {
+    const al = a * (1 - (d - 1) / (n + 0.5));
+    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) px(dx, dy, d === 1 ? TWINKLE.hot : TWINKLE.mid, al);
+  }
+  if (size > 0.7) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) px(dx, dy, TWINKLE.mid, 0.5 * a);
+  px(0, 0, core, a);
 }
 
 let cv = null, ctx = null, raf = 0, scale = 1;
