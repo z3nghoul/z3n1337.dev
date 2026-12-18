@@ -357,6 +357,8 @@ export async function offerEgg(key) {
   clearTimeout(revertTimer);
   stopActions();
   offered = key;
+  // the backgrounds read this class and stop launching ordinary shooting stars and twinkles while the star riddle is open
+  document.documentElement.classList.toggle('riddle-shower', key === 'shower');
   window.dispatchEvent(new Event('egg:riddle'));
   if (key === 'shower') startStars();
   else if (key === 'darkmoon') startMoon();
@@ -368,6 +370,7 @@ export async function offerEgg(key) {
 // riddle solved: turn the effect on, switch the splash back after a short pause
 function wake(key) {
   if (offered !== key) return;
+  document.documentElement.classList.remove('riddle-shower');
   stopActions();
   activeKey = key;
   setEgg(key, true);
@@ -383,6 +386,7 @@ function wake(key) {
 export function withdrawEgg() {
   if (!offered) return;
   clearTimeout(revertTimer);
+  document.documentElement.classList.remove('riddle-shower');
   stopActions();
   setEgg(offered, false);
   if (activeKey === offered) activeKey = null;

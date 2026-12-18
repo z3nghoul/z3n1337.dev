@@ -713,11 +713,11 @@ function initWebGL() {
     time += dt;
     setMoon(Math.floor(canvas.width / SUB * 0.84), Math.floor(canvas.height / SUB * 0.8) + Math.sin(time * 0.7) * 1.5,
             canvas.width / SUB, canvas.height / SUB, dark.v < 0.5 ? MOON_R : 0);
-    if (dark.target === 0 && time >= nextStar) {
+    if (dark.target === 0 && !document.documentElement.classList.contains('riddle-shower') && time >= nextStar) {
       twinkle();
       nextStar = time + 0.04 + Math.random() * 0.25;
     }
-    if (!shower.on && aurora.target === 0 && dark.target === 0 && time >= nextShoot) {
+    if (!shower.on && !document.documentElement.classList.contains('riddle-shower') && aurora.target === 0 && dark.target === 0 && time >= nextShoot) {
       const side = Math.random() < 0.5 ? -1 : 1;
       launch({ side, ang: (12 + Math.random() * 43) * Math.PI / 180 });
       nextShoot = time + 0.9 + Math.random() * 1.4;

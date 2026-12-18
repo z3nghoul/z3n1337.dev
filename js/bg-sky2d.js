@@ -277,11 +277,11 @@ const frame = now => {
   time += dt;
 
   setMoon(Math.floor(W * 0.84), Math.floor(H * 0.8) + Math.sin(time * 0.7) * 1.5, W, H, MOON_R);
-  if (time >= nextStar) {
+  if (time >= nextStar && !document.documentElement.classList.contains('riddle-shower')) {
     twinkle();
     nextStar = time + 0.04 + Math.random() * 0.25;
   }
-  if (time >= nextShoot) {
+  if (time >= nextShoot && !document.documentElement.classList.contains('riddle-shower')) {
     const side = Math.random() < 0.5 ? -1 : 1;
     launch({ side, ang: (12 + Math.random() * 43) * Math.PI / 180 });
     nextShoot = time + 0.9 + Math.random() * 1.4;
