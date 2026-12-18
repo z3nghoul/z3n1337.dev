@@ -124,26 +124,36 @@ function open() {
   else load().then(seen);
 }
 
-// desktop: always open in the right column, above the player
-// shortcut: the mode is picked once on load, resizing across 900px needs a reload
-if (matchMedia('(min-width: 901px)').matches) {
-  dialog.setAttribute('open', '');  // not show(): that focuses the textarea and would load Turnstile right away
-  load();
-  // vertically centred on the links column. The wall's top is relative to .page, and .page has css zoom,
-  // so screen pixels are divided by the zoom (the wall's own height, offsetHeight, is already unzoomed)
-  const links = document.querySelector('.links');
-  const page = dialog.offsetParent;
-  const centre = () => {
-    const z = dialog.currentCSSZoom || 1;
-    const l = links.getBoundingClientRect();
-    const top = (l.top - page.getBoundingClientRect().top) / z + (l.height / z - dialog.offsetHeight) / 2;
-    dialog.style.top = `${top}px`;
-  };
-  new ResizeObserver(centre).observe(links);
-  new ResizeObserver(centre).observe(dialog);
-  addEventListener('resize', centre);  // the links can move without changing size
-}
-else if (mine.some(m => !m.seen)) load();  // phones: only someone with a question here fetches early, for the dot
+// desktop: always open in the right column, vertically centred on the links. Phones: the "Ask me" row opens it.
+// The mode follows the window across 900px
+const desktop = matchMedia('(min-width: 901px)');
+const links = document.querySelector('.links');
+const centre = () => {
+  if (!desktop.matches) { dialog.style.top = ''; return; }
+  if (!dialog.offsetParent) return;  // hidden for a moment while the mode switches
+  // the wall's top is relative to .page, and .page has css zoom, so screen pixels are divided by the zoom
+  // (the wall's own height, offsetHeight, is already unzoomed)
+  const z = dialog.currentCSSZoom || 1;
+  const l = links.getBoundingClientRect();
+  const top = (l.top - dialog.offsetParent.getBoundingClientRect().top) / z + (l.height / z - dialog.offsetHeight) / 2;
+  dialog.style.top = `${top}px`;
+};
+const mode = () => {
+  if (desktop.matches) {
+    if (dialog.open && dialog.matches(':modal')) dialog.close();
+    dialog.setAttribute('open', '');  // not show(): that focuses the textarea and would load Turnstile right away
+    load();
+  } else {
+    dialog.removeAttribute('open');
+    if (mine.some(m => !m.seen)) load();  // only someone with a question here fetches early, for the dot
+  }
+  centre();
+};
+mode();
+desktop.addEventListener('change', mode);
+new ResizeObserver(centre).observe(links);
+new ResizeObserver(centre).observe(dialog);
+addEventListener('resize', centre);  // the links can move without changing size
 // focus alone is not enough: it can be missed, so typing and send load it too (once)
 input.addEventListener('focus', loadTurnstile);
 input.addEventListener('input', loadTurnstile);

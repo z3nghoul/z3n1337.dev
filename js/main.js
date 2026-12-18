@@ -1,5 +1,6 @@
 // entry point: every module sets itself up when it is imported
 import { WINTER } from './winter.js';
+import './fit.js';  // first: everything that measures the page sees the final zoom
 import './loader.js';
 import './mail.js';
 import './debug.js';

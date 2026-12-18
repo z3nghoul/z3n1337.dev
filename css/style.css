@@ -225,7 +225,7 @@ canvas#bg {
 }
 
 /* whole content is 10% bigger. JS that measures things has to account for zoom (see pixelfx.js) */
-.page, .footer, .toast { zoom: 1.1; }
+.page, .footer, .toast { zoom: var(--zoom, 1.1); }  /* --zoom: js/fit.js shrinks it on small desktop windows */
 
 .page {
   position: relative;
