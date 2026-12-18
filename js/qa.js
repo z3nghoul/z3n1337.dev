@@ -62,6 +62,16 @@ function render() {
   const note = failed ? [el('li', 'qa-empty', 'could not load answers')]
     : !own.length && !rest.length ? [el('li', 'qa-empty', 'no answers yet, be the first')] : [];
   list.replaceChildren(...own, ...rest, ...note);
+  // phones: a dot on the "Ask me" row until the popup with the new answer has been opened
+  row.classList.toggle('qa-news', !dialog.open && mine.some(m => answered.has(m.id) && !m.seen));
+}
+
+// marks the visitor's answered questions as seen, which clears the dot
+function seen() {
+  const answered = new Set(items.map(it => it.id));
+  for (const m of mine) if (answered.has(m.id)) m.seen = true;
+  saveMine();
+  row.classList.remove('qa-news');
 }
 
 async function loadAnswers() {
@@ -85,14 +95,15 @@ function loadTurnstile() {
 }
 
 function load() {
-  if (loaded) return;
+  if (loaded) return Promise.resolve();
   loaded = true;
-  loadAnswers();
+  return loadAnswers();
 }
 
 function open() {
   dialog.showModal();
-  load();
+  if (loaded) seen();
+  else load().then(seen);
 }
 
 // desktop: always open in the right column, above the player
@@ -114,6 +125,7 @@ if (matchMedia('(min-width: 901px)').matches) {
   new ResizeObserver(centre).observe(dialog);
   addEventListener('resize', centre);  // the links can move without changing size
 }
+else if (mine.some(m => !m.seen)) load();  // phones: only someone with a question here fetches early, for the dot
 input.addEventListener('focus', loadTurnstile, { once: true });
 
 row.addEventListener('click', open);

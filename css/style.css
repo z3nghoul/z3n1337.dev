@@ -937,6 +937,22 @@ div.link-item { cursor: pointer; }
     animation: qa-focus 1.6s ease-in-out 0.3s infinite alternate;
   }
 }
+@keyframes qa-sheet {
+  from { transform: translateY(100%); }
+  to   { transform: none; }
+}
+/* new answer to the visitor's own question: a small pink dot next to "Ask me" (phones) */
+#qa-row.qa-news .link-label::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 7px;
+  vertical-align: 3px;
+  background: rgb(245 194 231);
+  box-shadow: 0 0 6px rgb(245 194 231 / 0.8);
+  animation: heart-beat 3s ease-in-out infinite;
+}
 @keyframes qa-focus {
   from { box-shadow: 0 0 10px rgb(var(--qc) / 0.4); }
   to   { box-shadow: 0 0 16px rgb(var(--qc) / 0.65); }
@@ -1001,7 +1017,11 @@ div.link-item { cursor: pointer; }
   #qa-row { display: none; }
   /* the player sits centred at the bottom, in a band kept free for it, so a track starting or stopping
      never moves the wall. The wall is out of the flow, its bottom on the line where the links end */
-  .page { padding-bottom: 150px; }
+  /* links and wall move in towards the middle as one block, so wide screens don't spread them to the edges */
+  /* the player and footer are fixed, so nothing in the flow needs room for them: the block sits in the exact
+     middle of the screen, up and down too */
+  .page { max-width: 1040px; }
+  body { padding-bottom: 0; }
   /* fixed like the footer, so it keeps the same small gap above it on any window height */
   .side .player {
     position: fixed;
@@ -1029,6 +1049,31 @@ div.link-item { cursor: pointer; }
 @media (max-width: 900px) {
   .page { flex-direction: column; align-items: flex-start; }
   .side { display: contents; }
+  /* phones: the wall is a sheet that slides up from the bottom, the field stays near the thumb */
+  .qa[open] {
+    inset: auto 0 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 78svh;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 0 rgb(var(--qc) / 0.7), 0 -12px 24px rgb(var(--qc) / 0.18);
+    animation: qa-sheet 0.35s var(--ease);
+    /* grab handle, only a hint: closing is the ×, a tap above the sheet or the back gesture (Esc) */
+    &::before {
+      content: '';
+      flex: none;
+      align-self: center;
+      width: 40px;
+      height: 4px;
+      margin: -4px 0 10px;
+      background: rgb(var(--qc) / 0.5);
+    }
+  }
+  .qa-list { flex: 1; max-height: none; }
   .player {
     margin: 26px 20px 0 clamp(20px, 6vw, 72px);
     width: min(372px, calc(100% - 40px));
