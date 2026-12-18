@@ -1017,10 +1017,8 @@ div.link-item { cursor: pointer; }
   #qa-row { display: none; }
   /* the player sits centred at the bottom, in a band kept free for it, so a track starting or stopping
      never moves the wall. The wall is out of the flow, its bottom on the line where the links end */
-  /* links and wall move in towards the middle as one block, so wide screens don't spread them to the edges */
-  /* the player and footer are fixed, so nothing in the flow needs room for them: the block sits in the exact
-     middle of the screen, up and down too */
-  .page { max-width: 1040px; }
+  /* the player and footer are fixed, so nothing in the flow needs room for them: the links and the wall sit
+     in the vertical middle of the screen */
   body { padding-bottom: 0; }
   /* fixed like the footer, so it keeps the same small gap above it on any window height */
   .side .player {
