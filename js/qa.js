@@ -65,7 +65,7 @@ function render() {
   const ownIds = new Set(mine.map(m => m.id));
   const rest = items.filter(it => !ownIds.has(it.id)).map(it => entry(it));
   const note = failed ? [el('li', 'qa-empty', 'could not load answers')]
-    : !own.length && !rest.length ? [el('li', 'qa-empty', 'no answers yet, be the first')] : [];
+    : !own.length && !rest.length ? [el('li', 'qa-empty', "it's empty here...")] : [];
   list.replaceChildren(...own, ...rest, ...note);
   // phones: a dot on the "Ask me" row until the popup with the new answer has been opened
   row.classList.toggle('qa-news', !dialog.open && mine.some(m => (answered.has(m.id) || deleted.has(m.id)) && !m.seen));
