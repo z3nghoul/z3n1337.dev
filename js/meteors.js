@@ -115,7 +115,8 @@ function drawTwinkle(ctx, t, now) {
   ctx.translate(t.x, t.y);
   ctx.rotate(t.rot);
   // rays are always clearly longer than the core, so it never reads as a round dot
-  const len = u * (2.6 + 2.6 * size), wd = u * 0.2;
+  // at least one grid cell thick: thinner rays fade to nothing on the fine grid and the star turns into a dot
+  const len = u * (2.6 + 2.6 * size), wd = Math.max(u * 0.2, CELL * 1.2);
   ctx.fillStyle = rgba(col, 0.9 * a);
   for (let i = 0; i < 2; i++) {
     ctx.beginPath();
@@ -220,7 +221,7 @@ export function twinkle() {
   const s = STAR_SCALE * 1.5 ** (Math.random() * 2 - 1);  // big ones shine for a shorter time
   twinkles.push({
     x: Math.random() * innerWidth, y: Math.random() * innerHeight, t0: performance.now(),
-    s, life: STAR_LIFE * Math.min(1, 1.1 / s), ph: Math.random() * 6.3, rot: Math.random() * 0.3 - 0.15,
+    s, life: STAR_LIFE * Math.min(1, 1.1 / s), ph: Math.random() * 6.3, rot: 0,
   });
   if (!raf) raf = requestAnimationFrame(frame);
 }
