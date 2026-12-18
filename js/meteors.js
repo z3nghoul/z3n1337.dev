@@ -157,6 +157,9 @@ function drawTwinkle(ctx, t, now) {
 let cv = null, ctx = null, raf = 0, scale = 1;
 const list = [], twinkles = [];
 let moon = null;
+// strength (0..1) of the meteor shower's glow in the sky shader; the stars pass under it, so it is painted over them
+let showerGlow = 0;
+export const setShowerGlow = v => { showerGlow = v; };
 
 // the sky tells where its moon is (art pixels, y up, in a grid of resW x resH) so that every star passes
 // behind it: the moon disc is cut out of this layer. r = 0 hides the cut (the moon is gone)
@@ -207,6 +210,18 @@ function frame(now) {
     ctx.beginPath(); ctx.arc(moon.x, moon.y, moon.glow, 0, Math.PI * 2); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
+  if (showerGlow > 0.001) {
+    // same falloff as the shader's glow: none in the lower 15% of the screen, full at the top
+    const g = ctx.createLinearGradient(0, innerHeight, 0, 0);
+    for (let i = 0; i <= 8; i++) {
+      const t = (i / 8 - 0.15) / 0.8, s = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+      g.addColorStop(i / 8, `rgba(0,0,0,${0.8 * s * showerGlow})`);
+    }
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   raf = list.length || twinkles.length ? requestAnimationFrame(frame) : 0;
   if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
 }
@@ -223,8 +238,8 @@ function ensure() {
 }
 
 // side: -1 / 1 (direction of travel on x), ang: angle below the horizon in radians, top: how high
-// on the screen it may start (1 = the very top), lift: extra shift up, as a share of the screen height, max: how many may be alive at once
-export function launch({ side, ang, speedMul = 1, top = 0.88, lift = 0, max = 2 }) {
+// on the screen it may start (1 = the very top), band: [from, to] start heights as a share of the screen height from its top, instead of top's range, max: how many may be alive at once
+export function launch({ side, ang, speedMul = 1, top = 0.88, band, max = 2 }) {
   if (prefersReducedMotion.matches || list.length >= max) return;
   ensure();
   const w = innerWidth, h = innerHeight;
@@ -233,7 +248,7 @@ export function launch({ side, ang, speedMul = 1, top = 0.88, lift = 0, max = 2 
   const speed = dist / 0.9 * speedMul;
   const x0 = top < 0.7 ? Math.random() * w * 1.2 - w * 0.1 * side
            : side > 0 ? Math.random() * w * 0.7 : w - Math.random() * w * 0.7;
-  const y0 = h * (1 - top - lift - Math.random() * (1.06 - top));
+  const y0 = h * (band ? band[0] + Math.random() * (band[1] - band[0]) : 1 - top - Math.random() * (1.06 - top));
   const vx = side * speed * Math.cos(ang), vy = speed * Math.sin(ang);
   // the path bends towards the ground, like a real meteor arc
   let px = -vy / speed, py = vx / speed;

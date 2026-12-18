@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from './config.js';
-import { launch, twinkle, setMoon } from './meteors.js';
+import { launch, twinkle, setMoon, setShowerGlow } from './meteors.js';
 import { debugToggle } from './debug.js';
 import { progress, ready } from './loader.js';
 import { WINTER } from './winter.js';
@@ -679,6 +679,7 @@ function initWebGL() {
     gl.uniform4fv(loc.u_trail, td);
     gl.uniform1f(loc.u_trailEnd, end);
     gl.uniform1f(loc.u_shower, shower.v);
+    setShowerGlow(shower.v);
     gl.uniform1f(loc.u_aurora, aurora.v);
     gl.uniform1f(loc.u_dark, dark.v);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -724,7 +725,7 @@ function initWebGL() {
     }
     if (shower.on && eggReady && dark.target === 0 && time >= shower.next) {
       const jitter = (Math.random() - 0.5) * 0.12;
-      launch({ side: shower.side, ang: shower.ang + jitter, speedMul: 1.25, top: 0.9, lift: 0.1, max: SHOOTS });
+      launch({ side: shower.side, ang: shower.ang + jitter, speedMul: 1.25, top: 0.9, band: [0.07, 0.39], max: SHOOTS });
       shower.next = time + 0.03 + Math.random() * 0.1;
     }
 
