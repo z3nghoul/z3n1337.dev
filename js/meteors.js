@@ -24,10 +24,14 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a
 // pos(t) -> [x, y] in css px for any t, also before the launch. o: { size, tail, fade, pal, flash }
 export function drawMeteor(ctx, pos, age, o) {
   const { size, tail, fade, pal } = o;
-  const [hx, hy] = pos(age);
-  const [ax, ay] = pos(age - 0.015), [bx, by] = pos(age + 0.015);
+  // o.end: when the meteor burns out. After that the head is gone and only the trail is left, shrinking
+  // towards the burn-out point and fading, like the ionised train of a real one
+  const front = Math.min(age, o.end ?? Infinity), flying = front === age;
+  const [hx, hy] = pos(front);
+  const [ax, ay] = pos(front - 0.015), [bx, by] = pos(front + 0.015);
   const speed = Math.hypot(bx - ax, by - ay) / 0.03 || 1;
-  const tailT = Math.min(tail / speed, Math.max(age, 0));
+  const tail0 = tail / speed;
+  const tailT = Math.max(0, Math.min(tail0, front, front - age + tail0));
   // flicker: two incommensurable sines, so it never looks periodic
   const flick = 0.9 + 0.06 * Math.sin(age * 41) + 0.04 * Math.sin(age * 67 + 1.3);
   const a = fade * flick;
@@ -36,7 +40,7 @@ export function drawMeteor(ctx, pos, age, o) {
   ctx.globalCompositeOperation = 'lighter';
   if (tailT > 0.004) {
     const N = 28, P = [];
-    for (let k = 0; k <= N; k++) P.push(pos(age - tailT * k / N));
+    for (let k = 0; k <= N; k++) P.push(pos(front - tailT * k / N));
     const side = (w, sign) => P.map((p, i) => {
       const q = P[Math.min(N, i + 1)], r = P[Math.max(0, i - 1)];
       const tx = q[0] - r[0], ty = q[1] - r[1], l = Math.hypot(tx, ty) || 1;
@@ -81,6 +85,7 @@ export function drawMeteor(ctx, pos, age, o) {
   }
 
   // head: a burst at the start that settles down, a soft glow, a hot core and slowly turning rays
+  if (!flying) { ctx.restore(); return; }
   const burst = 1 + 0.8 * Math.max(0, 1 - age / 0.25) ** 2 + (o.flash || 0);
   const r = size * 1.7 * burst;
   const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 4);
@@ -167,10 +172,14 @@ function frame(now) {
   for (let i = list.length - 1; i >= 0; i--) {
     const m = list[i];
     const age = (now - m.t0) / 1000;
-    const [x, y] = m.pos(age);
+    const [x, y] = m.pos(Math.min(age, m.end));
     if (age >= m.life || x < -80 || x > innerWidth + 80 || y > innerHeight + 80) { list.splice(i, 1); continue; }
-    const out = Math.min(1, (m.life - age) / (m.life * 0.45));
-    drawMeteor(ctx, m.pos, age, { size: m.size, tail: m.tail, pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * out * out * (3 - 2 * out) });
+    // lights up fast, one random flare on the way, a bright flash as it burns out, then only the fading trail
+    const flare = 1 + 0.7 * Math.exp(-(((age - m.flareAt) / 0.09) ** 2));
+    const train = age < m.end ? 1 : Math.max(0, 1 - (age - m.end) / (m.life - m.end)) ** 1.5;
+    const flash = Math.max(0, 1 - Math.abs(m.end - age) / 0.12) * 1.6 * (age < m.end);
+    drawMeteor(ctx, m.pos, age, { size: m.size, tail: m.tail * (0.8 + 0.2 * flare), end: m.end, flash,
+      pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * train * Math.min(1.3, flare) });
   }
   for (let i = twinkles.length - 1; i >= 0; i--) {
     if (now - twinkles[i].t0 >= twinkles[i].life * 1000) twinkles.splice(i, 1);
@@ -226,7 +235,8 @@ export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
   const sc = 0.55 * 3.2 ** Math.random();
   list.push({
     pos: t => [x0 + vx * t + 0.5 * ax * t * t, y0 + vy * t + 0.5 * ay * t * t],
-    t0: performance.now(), life, size: 2.4 * sc, tail: 230 * sc,
+    t0: performance.now(), life, end: life * (0.55 + Math.random() * 0.15), flareAt: life * (0.15 + Math.random() * 0.3),
+    size: 2.4 * sc, tail: 230 * sc,
   });
   if (!raf) raf = requestAnimationFrame(frame);
 }
@@ -235,7 +245,7 @@ export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
 export function twinkle() {
   if (prefersReducedMotion.matches || twinkles.length >= STAR_COUNT) return;
   ensure();
-  const s = STAR_SCALE * 1.5 ** (Math.random() * 2 - 1);  // big ones shine for a shorter time
+  const s = STAR_SCALE * 1.5 ** -Math.random();  // big ones shine for a shorter time
   twinkles.push({
     x: Math.random() * innerWidth, y: Math.random() * innerHeight, t0: performance.now(),
     s, life: STAR_LIFE * Math.min(1, 1.1 / s), ph: Math.random() * 6.3, rot: 0,
