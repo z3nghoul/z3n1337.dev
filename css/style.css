@@ -1001,7 +1001,7 @@ div.link-item { cursor: pointer; }
   #qa-row { display: none; }
   /* the player sits centred at the bottom, in a band kept free for it, so a track starting or stopping
      never moves the wall. The wall is out of the flow, its bottom on the line where the links end */
-  .page { padding-bottom: 150px; }  /* = the wall's bottom below */
+  .page { padding-bottom: 150px; }
   .side .player {
     position: absolute;
     left: 50%;
@@ -1012,7 +1012,8 @@ div.link-item { cursor: pointer; }
   /* both are placed against .page (position: relative), .side itself stays unpositioned */
   .qa[open] {
     position: absolute;
-    inset: auto calc(var(--shift) + clamp(20px, 4vw, 72px)) 150px auto;  /* left/top auto: dialog's UA style sets them to 0 */
+    /* top is set by js/qa.js to centre it on the links; left auto: dialog's UA style sets it to 0 */
+    inset: auto calc(var(--shift) + clamp(20px, 4vw, 72px)) auto auto;
     margin: 0;
     display: flex;
     flex-direction: column;

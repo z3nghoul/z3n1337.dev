@@ -100,6 +100,19 @@ function open() {
 if (matchMedia('(min-width: 901px)').matches) {
   dialog.setAttribute('open', '');  // not show(): that focuses the textarea and would load Turnstile right away
   load();
+  // vertically centred on the links column. The wall's top is relative to .page, and .page has css zoom,
+  // so screen pixels are divided by the zoom (the wall's own height, offsetHeight, is already unzoomed)
+  const links = document.querySelector('.links');
+  const page = dialog.offsetParent;
+  const centre = () => {
+    const z = dialog.currentCSSZoom || 1;
+    const l = links.getBoundingClientRect();
+    const top = (l.top - page.getBoundingClientRect().top) / z + (l.height / z - dialog.offsetHeight) / 2;
+    dialog.style.top = `${top}px`;
+  };
+  new ResizeObserver(centre).observe(links);
+  new ResizeObserver(centre).observe(dialog);
+  addEventListener('resize', centre);  // the links can move without changing size
 }
 input.addEventListener('focus', loadTurnstile, { once: true });
 
