@@ -1002,10 +1002,11 @@ div.link-item { cursor: pointer; }
   /* the player sits centred at the bottom, in a band kept free for it, so a track starting or stopping
      never moves the wall. The wall is out of the flow, its bottom on the line where the links end */
   .page { padding-bottom: 150px; }
+  /* fixed like the footer, so it keeps the same small gap above it on any window height */
   .side .player {
-    position: absolute;
+    position: fixed;
     left: 50%;
-    bottom: -26px;  /* sits right above the footer */
+    bottom: 42px;
     translate: -50% 0;
     margin: 0;
   }
