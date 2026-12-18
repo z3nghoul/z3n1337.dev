@@ -92,7 +92,7 @@ function drawTwinkle(ctx, t, now) {
   const a = Math.min(1, age * 6) * Math.min(1, (1 - age / STAR_LIFE) * 2.5);
   const sp = 0.5 + 0.5 * Math.sin(age * 16 + t.ph);
   const col = TW.a.map((v, i) => v + (TW.b[i] - v) * sp);
-  const u = 5 * t.s;  // one "art pixel" of the old sky, so the size matches
+  const u = 3.3 * t.s;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, u * (2.5 + 2.5 * size));
@@ -128,7 +128,8 @@ let moon = null;
 // the sky tells where its moon is (art pixels, y up, in a grid of resW x resH) so that every star passes
 // behind it: the moon disc is cut out of this layer. r = 0 hides the cut (the moon is gone)
 export function setMoon(ax, ay, resW, resH, r) {
-  moon = r > 0 ? { x: ax / resW * innerWidth, y: (1 - ay / resH) * innerHeight, r: (r + 0.3) * innerWidth / resW } : null;
+  const k = innerWidth / resW;
+  moon = r > 0 ? { x: ax * k, y: (1 - ay / resH) * innerHeight, r: (r + 0.3) * k, glow: r * 6 * k } : null;
 }
 
 function resize() {
@@ -153,9 +154,16 @@ function frame(now) {
     else drawTwinkle(ctx, twinkles[i], now);
   }
   if (moon) {
+    // the moon and its halo hide the stars behind them: solid over the disc, fading out with the glow
+    const f = moon.r / moon.glow, g = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, moon.glow);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(f, 'rgba(0,0,0,1)');
+    g.addColorStop(f + (1 - f) * 0.12, 'rgba(0,0,0,0.6)');
+    g.addColorStop(f + (1 - f) * 0.4, 'rgba(0,0,0,0.22)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.arc(moon.x, moon.y, moon.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(moon.x, moon.y, moon.glow, 0, Math.PI * 2); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
   raf = list.length || twinkles.length ? requestAnimationFrame(frame) : 0;
