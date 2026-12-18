@@ -24,20 +24,23 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a
 // pos(t) -> [x, y] in css px for any t, also before the launch. o: { size, tail, fade, pal, flash }
 export function drawMeteor(ctx, pos, age, o) {
   const { size, tail, fade, pal } = o;
-  // o.end: when the meteor burns out. The head dies down over a fraction of a second, and the trail stays where it
-  // was, fading from the head end first, like the ionised train of a real one (o.dim: 0 in flight, up to 1)
-  const front = Math.min(age, o.end ?? Infinity), dim = o.dim || 0, headFade = o.headFade ?? 1;
+  // o.end: when the meteor burns out. The head dies down over a fraction of a second, the trail keeps drifting on
+  // for a moment (o.drift, seconds of travel) and shrinks in length, width and brightness (o.shrink: 1 -> 0),
+  // like the ionised train of a real one; o.dim: 0 in flight, up to 1, dims the head end first
+  const dim = o.dim || 0, headFade = o.headFade ?? 1, shrink = o.shrink ?? 1;
+  const front = Math.min(age, o.end ?? Infinity) + (o.drift || 0);
   const [hx, hy] = pos(front);
   const [ax, ay] = pos(front - 0.015), [bx, by] = pos(front + 0.015);
   const speed = Math.hypot(bx - ax, by - ay) / 0.03 || 1;
   const tail0 = tail / speed;
-  const tailT = Math.min(tail0, front);
+  const tailT = Math.min(tail0 * shrink, front);
   // flicker: two incommensurable sines, so it never looks periodic
   const flick = 0.9 + 0.06 * Math.sin(age * 41) + 0.04 * Math.sin(age * 67 + 1.3);
   const a = fade * flick;
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  const ts = size * Math.max(shrink, 0.15);
   if (tailT > 0.004) {
     const N = 28, P = [];
     for (let k = 0; k <= N; k++) P.push(pos(front - tailT * k / N));
@@ -54,7 +57,7 @@ export function drawMeteor(ctx, pos, age, o) {
     g.addColorStop(1, rgba(pal.cool, 0));
     ctx.fillStyle = g;
     // wide soft halo, a medium glow, then the thin bright core
-    for (const [w, k] of [[Math.min(size * 3.2, 8), 0.14], [Math.min(size * 1.9, 4.5), 0.35], [size * 1.1, 1]]) {
+    for (const [w, k] of [[Math.min(ts * 3.2, 8), 0.14], [Math.min(ts * 1.9, 4.5), 0.35], [ts * 1.1, 1]]) {
       const L = side(w, 1), R = side(w, -1).reverse();
       ctx.globalAlpha = k;
       ctx.beginPath();
@@ -66,7 +69,7 @@ export function drawMeteor(ctx, pos, age, o) {
     }
     ctx.globalAlpha = 1;
     // a thin bright core line that pulses along the tail, so the body is not one flat gradient
-    ctx.lineWidth = Math.max(size * 0.45, 0.8);
+    ctx.lineWidth = Math.max(ts * 0.45, 0.8);
     for (let i = 0; i < N * 0.75; i++) {
       const f = i / N, pulse = 0.65 + 0.35 * Math.sin(i * 1.3 - age * 28);
       ctx.strokeStyle = rgba(f < 0.3 ? pal.hot : pal.mid, a * (1 - f) ** 1.1 * pulse * (1 - 0.85 * dim * (1 - f)));
@@ -74,11 +77,11 @@ export function drawMeteor(ctx, pos, age, o) {
     }
     // sparks shed behind the head, they change every ~0.1 s
     const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
-    const step = Math.floor(age * 9), cell = Math.max(1.2, size * 0.6);
+    const step = Math.floor(age * 9), cell = Math.max(1.2, ts * 0.6);
     for (let k = 0; k < 9; k++) {
       const i = 2 + Math.floor(rnd(step * 17 + k) * N * 0.7), q = P[i];
       const tx = P[i + 1][0] - P[i - 1][0], ty = P[i + 1][1] - P[i - 1][1], l = Math.hypot(tx, ty) || 1;
-      const off = (rnd(step * 31 + k * 7) - 0.5) * size * 8;
+      const off = (rnd(step * 31 + k * 7) - 0.5) * ts * 8;
       ctx.fillStyle = rgba(pal.mid, a * (1 - i / N) * (0.5 + 0.5 * rnd(step * 5 + k)));
       ctx.fillRect(q[0] - ty / l * off - cell / 2, q[1] + tx / l * off - cell / 2, cell, cell);
     }
@@ -178,9 +181,10 @@ function frame(now) {
     // lights up fast, one random flare on the way, a bright flash as it burns out; then the head dies down
     // over 0.25 s and the trail fades in place, from the head end first
     const flare = 1 + 0.7 * Math.exp(-(((age - m.flareAt) / 0.09) ** 2));
-    const gone = Math.max(0, age - m.end), train = Math.max(0, 1 - gone / (m.life - m.end)) ** 1.4;
+    const gone = Math.max(0, age - m.end), p = Math.min(1, gone / (m.life - m.end)), train = (1 - p) ** 1.4;
     drawMeteor(ctx, m.pos, age, {
-      size: m.size, tail: m.tail * (0.8 + 0.2 * flare), end: m.end, dim: Math.min(1, gone / (m.life - m.end)),
+      size: m.size, tail: m.tail * (0.8 + 0.2 * flare), end: m.end, dim: p, shrink: (1 - p) ** 0.8,
+      drift: 0.22 * (1 - (1 - p) ** 2),
       headFade: Math.max(0, 1 - gone / 0.25) ** 1.5, flash: Math.max(0, 1 - Math.abs(m.end - age) / 0.12) * 1.6,
       pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * train * Math.min(1.3, flare),
     });
