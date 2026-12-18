@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from './config.js';
 import { WINTER } from './winter.js';
-import { SHOOT_LIFE, SHOOT_BEND, STAR_COUNT, STAR_LIFE, STAR_SCALE } from './sky-config.js';
+import { PIXEL_SIZE, SHOOT_LIFE, SHOOT_BEND, STAR_COUNT, STAR_LIFE, STAR_SCALE } from './sky-config.js';
 
 // Shooting stars, shared by the WebGL sky (bg.js), its 2D fallback (bg-sky2d.js) and the catchable
 // star in eggs.js. They are drawn on their own Canvas 2D layer in real screen pixels (times DPR), so
@@ -9,6 +9,10 @@ import { SHOOT_LIFE, SHOOT_BEND, STAR_COUNT, STAR_LIFE, STAR_SCALE } from './sky
 
 
 // colours from the hot head back to the cold end of the tail, rgb 0..255
+// the layer is drawn on a grid finer than the sky's art pixels (a bit under half of one), so the stars keep the
+// pixel look but are crisper and more delicate than the background
+export const CELL = Math.max(1, Math.round(PIXEL_SIZE / 2.5));
+
 export const PURPLE = { hot: [255, 247, 235], mid: [214, 176, 250], cool: [120, 92, 190], glow: [160, 120, 235] };
 export const ICE = { hot: [245, 250, 255], mid: [137, 220, 235], cool: [76, 115, 184], glow: [115, 160, 242] };
 // the catchable star in the winter theme: warm gold, so it stands out from the icy blue sky
@@ -133,7 +137,7 @@ export function setMoon(ax, ay, resW, resH, r) {
 }
 
 function resize() {
-  scale = Math.min(window.devicePixelRatio || 1, 3);
+  scale = 1 / CELL;
   cv.width = Math.max(2, Math.ceil(innerWidth * scale));
   cv.height = Math.max(2, Math.ceil(innerHeight * scale));
 }

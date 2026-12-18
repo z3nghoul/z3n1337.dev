@@ -2,7 +2,7 @@ import { prefersReducedMotion } from './config.js';
 import { debugToggle, debugLine } from './debug.js';
 import { setSplash, splashEl, spendSplash } from './splashes.js';
 import { WINTER } from './winter.js';
-import { drawMeteor, BLUE, GOLD } from './meteors.js';
+import { drawMeteor, BLUE, GOLD, CELL } from './meteors.js';
 
 // easter eggs. Clicking the splash gives a riddle, solving it turns on an effect in the sky (see bg.js)
 const EGGS = {
@@ -112,7 +112,8 @@ function sizeSky() {
 
   const foot = document.querySelector('.footer')?.getBoundingClientRect().top ?? window.innerHeight;
   skyH = Math.max(4, Math.floor(Math.min(foot, window.innerHeight) / ART));
-  skyScale = Math.min(window.devicePixelRatio || 1, 3);
+  skyScale = 1 / CELL;
+  sky.style.imageRendering = 'pixelated';
   sky.width = Math.ceil(skyW * ART * skyScale); sky.height = Math.ceil(skyH * ART * skyScale);
   sky.style.width = `${skyW * ART}px`; sky.style.height = `${skyH * ART}px`;
 }

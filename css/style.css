@@ -251,6 +251,8 @@ body {
   background: rgb(var(--overlay-rgb) / 0.45);
   z-index: 0;
   pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 /* the sky canvas: WebGL (.gl, js/bg.js) or the Canvas 2D fallback (.sky2d, js/bg-sky2d.js) */
@@ -1004,7 +1006,7 @@ div.link-item { cursor: pointer; }
 }
 
 
-/* shooting stars (js/meteors.js): a full-resolution canvas above the sky */
+/* shooting stars (js/meteors.js): a canvas above the sky on a fine pixel grid */
 .meteor-sky {
   position: fixed;
   inset: 0;
@@ -1012,4 +1014,6 @@ div.link-item { cursor: pointer; }
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
