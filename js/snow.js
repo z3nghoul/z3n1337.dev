@@ -44,7 +44,7 @@ const TEXT_DEPTH = 4, TEXT_THAW = 1.5;
 const ART_DEPTH = 10, ART_THAW = 3;
 
 const TEXT = ['.name', '.bio', '.link-label', '.player-title', '.player-artist', '.player-silence', '.footer-item > span'];
-const BOXES = ['.player-art-link:not([hidden])'];
+const BOXES = ['.player-art-link:not([hidden])', '.qa[open]'];
 // the player's small flat parts, the progress bar and the volume bars: boxes with a thin cap that does not spill
 const BARS = ['.player-progress', '.pix-slider > i'];
 // svg icons drawn with a css mask: snow lies on their shape
