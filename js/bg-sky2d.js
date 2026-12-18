@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from './config.js';
-import { launch } from './meteors.js';
+import { launch, twinkle } from './meteors.js';
 import {
-  PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS, STAR_COUNT, STAR_LIFE, STAR_SCALE,
+  PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS,
   MOON_R,
 } from './sky-config.js';
 import { WINTER } from './winter.js';
@@ -20,8 +20,6 @@ import { WINTER } from './winter.js';
 const GLOW = WINTER ? [0.45, 0.62, 0.95] : [0.62, 0.45, 0.92];
 const MOON_G1 = WINTER ? [0.45, 0.65, 0.98] : [0.62, 0.52, 1.0];
 const MOON_G2 = WINTER ? [0.78, 0.86, 1.0] : [0.84, 0.78, 1.0];
-const starRGB = WINTER ? sp => [0.54 + 0.4 * sp, 0.86 + 0.11 * sp, 0.92 + 0.08 * sp]
-                       : sp => [1, 0.84 + 0.13 * sp, 0.2 + 0.65 * sp];
 
 const GRID = 4;          // gradient grid step, in art pixels
 const FRAME_MS = 1000 / 30;
@@ -154,49 +152,10 @@ const mixAt = (o, r, g, b, a) => {
 const offs = (x, y) => (y * W + x) * 3;
 
 // sprites
-const stars = Array.from({ length: STAR_COUNT }, () => ({ x: 0, y: 0, s: 1, at: -1e9 }));
 let time = 0, last = 0, lastDraw = 0, raf = 0;
 let nextStar = 0.5;
 let nextShoot = 0.5 + Math.random();
 
-const drawStars = () => {
-  for (let i = 0; i < STAR_COUNT; i++) {
-    const st = stars[i];
-    const age = time - st.at;
-    if (age < 0 || age >= STAR_LIFE) continue;
-    const life = 1 - age / STAR_LIFE;
-    const size = Math.sin(Math.PI * (1 - life));
-    const L = 0.5 + size * 2;
-    const coreK = 0.26 * (0.33 + size * 0.67);
-    const glowK = 1.2 + size * 4;
-    const fadeIn = Math.min(1, age * 6);
-    const fade = fadeIn * Math.min(1, life * 2.5);
-    const glowA = 0.45 * size * fadeIn;
-    const sp = 0.5 + 0.5 * Math.sin(age * 16 + i * 2.1);
-    const [cr, cg, cb] = starRGB(sp);
-    const cx = st.x + 0.5, cy = st.y + 0.5;
-    const R = Math.ceil(5 * st.s) + 1;
-    const y0 = Math.max(0, st.y - R), y1 = Math.min(H - 1, st.y + R);
-    for (let y = y0; y <= y1; y++) {
-      const ry = (y + 0.5 - cy) / st.s;
-      const x0 = Math.max(0, st.x - R - 1), x1 = Math.min(W - 1, st.x + R + 1);
-      for (let x = x0; x <= x1; x++) {
-        const rx = (x + 0.5 + rowDx[y] - cx) / st.s;
-        const rr = rx * rx + ry * ry;
-        const o = offs(x, y);
-        let glow = Math.exp(-rr / glowK) * glowA;
-        glow = Math.floor(glow * 6 + bayer(x + rowShift[y], y)) / 6;
-        if (glow > 0) mixAt(o, GLOW[0], GLOW[1], GLOW[2], glow);
-        const core = Math.exp(-rr / coreK);
-        const rays = Math.max(Math.exp(-ry * ry / 0.03) * Math.max(0, 1 - Math.abs(rx) / L),
-                              Math.exp(-rx * rx / 0.03) * Math.max(0, 1 - Math.abs(ry) / L));
-        let a = Math.min(1, Math.max(core, rays) * fade);
-        a = Math.floor(a * 4 + 0.3) / 4;
-        if (a > 0) mixAt(o, cr, cg, cb, a);
-      }
-    }
-  }
-};
 
 
 // stats for ?debug: average draw time in ms
@@ -266,9 +225,6 @@ const draw = () => {
     }
   }
 
-  // 4. twinkling stars
-  drawStars();
-
   // 5. moon disc with a dithered shadow edge and craters
   {
     const lx = -2 + 0.7 * Math.sin(time * 0.25), ly = 1.5;
@@ -321,13 +277,7 @@ const frame = now => {
   time += dt;
 
   if (time >= nextStar) {
-    const st = stars.find(s => time - s.at >= STAR_LIFE);
-    if (st) {
-      st.x = Math.floor(Math.random() * W);
-      st.y = Math.floor(Math.random() * H);
-      st.s = STAR_SCALE * Math.pow(1.5, Math.random() * 2 - 1);
-      st.at = time;
-    }
+    twinkle();
     nextStar = time + 0.04 + Math.random() * 0.25;
   }
   if (time >= nextShoot) {

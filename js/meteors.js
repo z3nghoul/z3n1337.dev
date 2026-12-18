@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from './config.js';
 import { WINTER } from './winter.js';
-import { PIXEL_SIZE, SHOOT_LIFE, SHOOT_BEND } from './sky-config.js';
+import { PIXEL_SIZE, SHOOT_LIFE, SHOOT_BEND, STAR_COUNT, STAR_LIFE, STAR_SCALE } from './sky-config.js';
 
 // Shooting stars, shared by the WebGL sky (bg.js), its 2D fallback (bg-sky2d.js) and the catchable
 // star in eggs.js. They are drawn on their own Canvas 2D layer in real screen pixels (times DPR), so
@@ -85,8 +85,42 @@ export function drawMeteor(ctx, pos, age, o) {
   ctx.restore();
 }
 
+// a twinkling background star: grows from a point, shines with turning rays and fades again
+const TWINKLE = WINTER ? { hot: [245, 250, 255], mid: [137, 220, 235], glow: [115, 160, 242] }
+                       : { hot: [255, 250, 232], mid: [255, 214, 120], glow: [160, 120, 235] };
+function drawTwinkle(ctx, t, now) {
+  const age = (now - t.t0) / 1000;
+  const size = Math.sin(Math.PI * age / STAR_LIFE);
+  const a = Math.min(1, age * 6) * Math.min(1, (1 - age / STAR_LIFE) * 2.5);
+  const sp = 0.5 + 0.5 * Math.sin(age * 16 + t.ph);
+  const r = 2.6 * t.s * (0.35 + 0.65 * size);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, r * 6);
+  g.addColorStop(0, rgba(TWINKLE.mid, 0.5 * size * a));
+  g.addColorStop(0.35, rgba(TWINKLE.glow, 0.22 * size * a));
+  g.addColorStop(1, rgba(TWINKLE.glow, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(t.x, t.y, r * 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = rgba(TWINKLE.hot.map((v, i) => v + (TWINKLE.mid[i] - v) * (1 - sp)), a);
+  ctx.beginPath(); ctx.arc(t.x, t.y, r * 0.75, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(t.x, t.y);
+  ctx.rotate(t.rot + age * 0.5);
+  const len = r * (1.5 + 5.5 * size), wd = r * 0.26;
+  for (let i = 0; i < 4; i++) {
+    // the diagonal rays are half as long, which makes an eight-point sparkle
+    const L = i % 2 ? len * 0.5 : len;
+    ctx.fillStyle = rgba(TWINKLE.hot, a * (i % 2 ? 0.5 : 0.85));
+    ctx.beginPath();
+    ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -wd, L, 0); ctx.quadraticCurveTo(0, wd, -L, 0);
+    ctx.fill();
+    ctx.rotate(Math.PI / 4);
+  }
+  ctx.restore();
+}
+
 let cv = null, ctx = null, raf = 0, scale = 1;
-const list = [];
+const list = [], twinkles = [];
 
 function resize() {
   scale = PIXEL ? 1 / PIXEL_SIZE : Math.min(window.devicePixelRatio || 1, 3);
@@ -105,24 +139,31 @@ function frame(now) {
     const out = Math.min(1, (m.life - age) / (m.life * 0.45));
     drawMeteor(ctx, m.pos, age, { size: m.size, tail: m.tail, pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * out * out * (3 - 2 * out) });
   }
-  raf = list.length ? requestAnimationFrame(frame) : 0;
+  for (let i = twinkles.length - 1; i >= 0; i--) {
+    if (now - twinkles[i].t0 >= STAR_LIFE * 1000) twinkles.splice(i, 1);
+    else drawTwinkle(ctx, twinkles[i], now);
+  }
+  raf = list.length || twinkles.length ? requestAnimationFrame(frame) : 0;
   if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
+}
+
+function ensure() {
+  if (cv) return;
+  cv = document.createElement('canvas');
+  cv.className = 'meteor-sky';
+  document.documentElement.classList.toggle('meteor-pixel', PIXEL);
+  cv.setAttribute('aria-hidden', 'true');
+  document.body.append(cv);
+  ctx = cv.getContext('2d');
+  resize();
+  addEventListener('resize', resize);
 }
 
 // side: -1 / 1 (direction of travel on x), ang: angle below the horizon in radians, top: how high
 // on the screen it may start (1 = the very top), max: how many may be alive at once
 export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
   if (prefersReducedMotion.matches || list.length >= max) return;
-  if (!cv) {
-    cv = document.createElement('canvas');
-    cv.className = 'meteor-sky';
-    document.documentElement.classList.toggle('meteor-pixel', PIXEL);
-    cv.setAttribute('aria-hidden', 'true');
-    document.body.append(cv);
-    ctx = cv.getContext('2d');
-    resize();
-    addEventListener('resize', resize);
-  }
+  ensure();
   const w = innerWidth, h = innerHeight;
   const dist = (Math.min(w, h) * 0.5 + 150) * (0.7 + Math.random() * 0.6);
   const life = SHOOT_LIFE * (0.8 + Math.random() * 0.5);
@@ -141,6 +182,17 @@ export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
   list.push({
     pos: t => [x0 + vx * t + 0.5 * ax * t * t, y0 + vy * t + 0.5 * ay * t * t],
     t0: performance.now(), life, size: 2.4 * sc, tail: 230 * sc,
+  });
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+
+// one twinkling star at a random spot; the sky calls this every few tenths of a second
+export function twinkle() {
+  if (prefersReducedMotion.matches || twinkles.length >= STAR_COUNT) return;
+  ensure();
+  twinkles.push({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight, t0: performance.now(),
+    s: STAR_SCALE * 1.5 ** (Math.random() * 2 - 1), ph: Math.random() * 6.3, rot: Math.random() * 0.4 - 0.2,
   });
   if (!raf) raf = requestAnimationFrame(frame);
 }

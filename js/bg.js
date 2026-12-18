@@ -1,10 +1,10 @@
 import { prefersReducedMotion } from './config.js';
-import { launch } from './meteors.js';
+import { launch, twinkle } from './meteors.js';
 import { debugToggle } from './debug.js';
 import { progress, ready } from './loader.js';
 import { WINTER } from './winter.js';
 import {
-  PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS, STAR_COUNT, STAR_LIFE, STAR_SCALE,
+  PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS,
   MOON_R,
 } from './sky-config.js';
 
@@ -42,8 +42,6 @@ precision mediump float;
 #define GLOW_C   vec3(0.45, 0.62, 0.95)
 #define MOON_G1  vec3(0.45, 0.65, 0.98)
 #define MOON_G2  vec3(0.78, 0.86, 1.0)
-#define STAR_A   vec3(0.54, 0.86, 0.92)
-#define STAR_B   vec3(0.94, 0.97, 1.0)
 #define TAIL_1   vec3(0.804, 0.839, 0.957)
 #define TAIL_2   vec3(0.537, 0.863, 0.922)
 #define TAIL_3   vec3(0.455, 0.78, 0.925)
@@ -54,8 +52,6 @@ precision mediump float;
 #define GLOW_C   vec3(0.62, 0.45, 0.92)
 #define MOON_G1  vec3(0.62, 0.52, 1.0)
 #define MOON_G2  vec3(0.84, 0.78, 1.0)
-#define STAR_A   vec3(1.0, 0.84, 0.2)
-#define STAR_B   vec3(1.0, 0.97, 0.85)
 #define TAIL_1   vec3(0.961, 0.761, 0.906)
 #define TAIL_2   vec3(0.796, 0.651, 0.969)
 #define TAIL_3   vec3(0.6, 0.47, 0.82)
@@ -72,7 +68,6 @@ uniform vec4  u_trail[${TRAIL}];
 uniform float u_trailEnd;
 uniform vec4  u_rip[${RIPPLES}];
 uniform vec3  u_col[N];
-uniform vec4  u_star[${STAR_COUNT}];
 uniform float u_shower;
 uniform float u_aurora;
 uniform float u_dark;
@@ -431,27 +426,6 @@ void main() {
   }
 #endif
 
-  for (int i = 0; i < ${STAR_COUNT}; i++) {
-    float age = u_star[i].z;
-    if (age < 0.0) continue;
-    float life = 1.0 - age / ${STAR_LIFE.toFixed(2)};
-    if (life <= 0.0) continue;
-    vec2 r = (fc - (u_star[i].xy + 0.5)) / u_star[i].w;
-    float size = sin(3.14159 * (1.0 - life));
-    float L = 0.5 + size * 2.0;
-    float core = exp(-dot(r, r) / (0.26 * (0.33 + size * 0.67)));
-    float rays = max(exp(-r.y * r.y / 0.03) * max(0.0, 1.0 - abs(r.x) / L),
-                     exp(-r.x * r.x / 0.03) * max(0.0, 1.0 - abs(r.y) / L));
-    float a = clamp(max(core, rays) * min(1.0, age * 6.0) * min(1.0, life * 2.5), 0.0, 1.0);
-    a = floor(a * 4.0 + 0.3) / 4.0;
-
-    float glow = exp(-dot(r, r) / (1.2 + size * 4.0)) * 0.45 * size * min(1.0, age * 6.0);
-    glow = floor(glow * 6.0 + bayer4(ap)) / 6.0;
-    c = mix(c, GLOW_C, glow);
-    vec3 sc = mix(STAR_A, STAR_B, 0.5 + 0.5 * sin(age * 16.0 + float(i) * 2.1));
-    c = mix(c, sc, a);
-  }
-
   if (md <= MR) {
     vec3 m = vec3(1.0, 1.0, 1.0);
     vec2 lightOff = vec2(-2.0 + 0.7 * sin(u_time * 0.25), 1.5);
@@ -527,7 +501,7 @@ function initWebGL() {
 
   const par = gl.getExtension('KHR_parallel_shader_compile');
   // values passed from js to the shader every frame
-  const UNIFORMS = ['u_res', 'u_time', 'u_milky', 'u_dimCol', 'u_rip', 'u_trail', 'u_trailEnd', 'u_star',
+  const UNIFORMS = ['u_res', 'u_time', 'u_milky', 'u_dimCol', 'u_rip', 'u_trail', 'u_trailEnd',
                     'u_shower', 'u_aurora', 'u_dark'];
   const EGG_DEFS = { milky: 'EGG_MILKY', shower: 'EGG_SHOWER', aurora: 'EGG_AURORA', dark: 'EGG_DARK' };
   const programs = new Map();
@@ -654,7 +628,6 @@ function initWebGL() {
   });
   const trail = [];
   const ripples = Array.from({ length: RIPPLES }, () => ({ x: 0, y: 0, s: 1, at: -1e9 }));
-  const stars = Array.from({ length: STAR_COUNT }, () => ({ x: 0, y: 0, s: 1, at: -1e9 }));
   let nextShoot = 0.5 + Math.random();
 
   const shower = { on: false, v: 0, side: 1, ang: 0.6, next: 0 };
@@ -705,12 +678,6 @@ function initWebGL() {
     for (let i = trail.length; i < TRAIL; i++) td[i * 4 + 2] = -1;
     gl.uniform4fv(loc.u_trail, td);
     gl.uniform1f(loc.u_trailEnd, end);
-    const sd = new Float32Array(STAR_COUNT * 4);
-    stars.forEach((st, i) => {
-      const age = time - st.at;
-      sd[i * 4] = st.x; sd[i * 4 + 1] = st.y; sd[i * 4 + 2] = age < STAR_LIFE ? age : -1; sd[i * 4 + 3] = st.s;
-    });
-    gl.uniform4fv(loc.u_star, sd);
     gl.uniform1f(loc.u_shower, shower.v);
     gl.uniform1f(loc.u_aurora, aurora.v);
     gl.uniform1f(loc.u_dark, dark.v);
@@ -745,13 +712,7 @@ function initWebGL() {
     last = now;
     time += dt;
     if (dark.target === 0 && time >= nextStar) {
-      const st = stars.find(s => time - s.at >= STAR_LIFE);
-      if (st) {
-        st.x = Math.floor(Math.random() * canvas.width / SUB);
-        st.y = Math.floor(Math.random() * canvas.height / SUB);
-        st.s = STAR_SCALE * Math.pow(1.5, Math.random() * 2 - 1);
-        st.at = time;
-      }
+      twinkle();
       nextStar = time + 0.04 + Math.random() * 0.25;
     }
     if (!shower.on && aurora.target === 0 && dark.target === 0 && time >= nextShoot) {
