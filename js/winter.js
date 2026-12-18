@@ -1,6 +1,7 @@
 // seasonal theme layer. The season follows the date unless ?season=winter|none forces it; the ?debug panel has toggles
 // for both. To add a season (spring): return its name from seasonByDate, give it a class on <html>, a css file and modules.
-// The winter-only code (css/winter.css, js/snow.js, js/breath.js) is loaded only when winter is on.
+// css/winter.css is linked in index.html (all its rules need html.winter / html.santa, so it does nothing otherwise):
+// a late-added stylesheet would race the sky, which reads the palette variables at start. js/snow.js and js/breath.js load only in winter.
 import { debugToggle } from './debug.js';
 
 // month-based, so leap years need no care: 'winter' is Dec, Jan and Feb (wraps over the new year), else 'none'
@@ -26,5 +27,4 @@ if (WINTER) debugToggle('santa', 'santa hat', SANTA, on => reload('hat', on ? '1
 if (WINTER) {
   document.documentElement.classList.add('winter');
   document.documentElement.classList.toggle('santa', SANTA);
-  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/winter.css' }));
 }
