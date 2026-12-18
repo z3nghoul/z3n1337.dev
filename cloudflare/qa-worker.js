@@ -89,6 +89,21 @@ async function ask(request, env) {
   return [{ ok: true, id, created: now }, 200];
 }
 
+// /list: every question, /pending: only the unanswered ones. Newest first, one line each.
+// Telegram caps a message at 4096 characters
+async function list(env, pending) {
+  const { results } = await env.DB.prepare(
+    `SELECT id, q, a, deleted FROM questions ${pending ? 'WHERE a IS NULL AND deleted IS NULL' : ''} ORDER BY id DESC LIMIT 60`
+  ).all();
+  if (!results.length) return pending ? 'nothing waiting for an answer' : 'no questions yet';
+  const lines = results.map(r => {
+    const mark = r.deleted ? '🗑' : r.a ? '✓' : '⏳';
+    const q = r.q.replace(/\s+/g, ' ');
+    return `${mark} #${r.id} ${q.length > 50 ? `${q.slice(0, 50)}…` : q}`;
+  });
+  return `${lines.join('\n').slice(0, 3900)}\n\n⏳ waiting · ✓ answered · 🗑 deleted`;
+}
+
 async function webhook(request, env) {
   if (request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TG_WEBHOOK_SECRET) {
     return new Response('forbidden', { status: 403 });
@@ -112,8 +127,11 @@ async function webhook(request, env) {
     if (!row) { await say(`no question #${byId[1]}`); return new Response('ok'); }
   }
 
-  if (!row) {
-    await say('reply to a question message: your text becomes the answer, /del [reason] deletes it.\nor without a reply: /del <number> [reason]');
+  const cmd = !replyTo && msg.text.trim().match(/^\/(list|pending)(@\w+)?$/);
+  if (cmd) {
+    await say(await list(env, cmd[1] === 'pending'));
+  } else if (!row) {
+    await say('reply to a question message: your text becomes the answer, /del [reason] deletes it.\nor without a reply: /del <number> [reason]\n/list shows every question with its number, /pending only the unanswered ones');
   } else if (del) {
     // soft delete: hidden from the wall, the asker sees it grey with the reason
     reason = reason.slice(0, MAX_REASON) || null;
