@@ -1,14 +1,12 @@
 import { prefersReducedMotion } from './config.js';
 import { WINTER } from './winter.js';
-import { PIXEL_SIZE, SHOOT_LIFE, SHOOT_BEND, STAR_COUNT, STAR_LIFE, STAR_SCALE } from './sky-config.js';
+import { SHOOT_LIFE, SHOOT_BEND, STAR_COUNT, STAR_LIFE, STAR_SCALE } from './sky-config.js';
 
 // Shooting stars, shared by the WebGL sky (bg.js), its 2D fallback (bg-sky2d.js) and the catchable
 // star in eggs.js. They are drawn on their own Canvas 2D layer in real screen pixels (times DPR), so
 // they stay sharp at any size; nothing is a scaled sprite. The tail is a ribbon built from the
 // star's real path (the same curve the head follows), so it bends with the trajectory.
-// The layer is snapped to the art-pixel grid of the sky; ?stars=hd draws it at full screen resolution instead.
 
-export const PIXEL = new URLSearchParams(location.search).get('stars') !== 'hd';
 
 // colours from the hot head back to the cold end of the tail, rgb 0..255
 export const PURPLE = { hot: [255, 247, 235], mid: [214, 176, 250], cool: [120, 92, 190], glow: [160, 120, 235] };
@@ -85,67 +83,56 @@ export function drawMeteor(ctx, pos, age, o) {
   ctx.restore();
 }
 
-// a twinkling background star: grows from a point, shines with turning rays and fades again
-const TWINKLE = WINTER ? { hot: [245, 250, 255], mid: [137, 220, 235], glow: [115, 160, 242] }
-                       : { hot: [255, 250, 232], mid: [255, 214, 120], glow: [160, 120, 235] };
+// a twinkling background star: grows from a point, shines with long thin rays and fades again
+const TW = WINTER ? { a: [138, 219, 235], b: [240, 247, 255], glow: [115, 158, 242] }
+                  : { a: [255, 214, 51], b: [255, 247, 217], glow: [158, 115, 235] };
 function drawTwinkle(ctx, t, now) {
   const age = (now - t.t0) / 1000;
   const size = Math.sin(Math.PI * age / STAR_LIFE);
   const a = Math.min(1, age * 6) * Math.min(1, (1 - age / STAR_LIFE) * 2.5);
   const sp = 0.5 + 0.5 * Math.sin(age * 16 + t.ph);
-  if (PIXEL) return drawPixelTwinkle(ctx, t, size, a, sp);
-  const r = 2.6 * t.s * (0.35 + 0.65 * size);
+  const col = TW.a.map((v, i) => v + (TW.b[i] - v) * sp);
+  const u = 5 * t.s;  // one "art pixel" of the old sky, so the size matches
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, r * 6);
-  g.addColorStop(0, rgba(TWINKLE.mid, 0.5 * size * a));
-  g.addColorStop(0.35, rgba(TWINKLE.glow, 0.22 * size * a));
-  g.addColorStop(1, rgba(TWINKLE.glow, 0));
+  const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, u * (2.5 + 2.5 * size));
+  g.addColorStop(0, rgba(TW.glow, 0.5 * size * a));
+  g.addColorStop(0.4, rgba(TW.glow, 0.18 * size * a));
+  g.addColorStop(1, rgba(TW.glow, 0));
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(t.x, t.y, r * 6, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = rgba(TWINKLE.hot.map((v, i) => v + (TWINKLE.mid[i] - v) * (1 - sp)), a);
-  ctx.beginPath(); ctx.arc(t.x, t.y, r * 0.75, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(t.x, t.y, u * 5, 0, Math.PI * 2); ctx.fill();
+  const cr = u * (0.5 + 0.5 * size);
+  const c = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, cr * 2);
+  c.addColorStop(0, rgba(col, a));
+  c.addColorStop(0.35, rgba(col, 0.6 * a));
+  c.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = c;
+  ctx.beginPath(); ctx.arc(t.x, t.y, cr * 2, 0, Math.PI * 2); ctx.fill();
   ctx.translate(t.x, t.y);
-  ctx.rotate(t.rot + age * 0.5);
-  const len = r * (1.5 + 5.5 * size), wd = r * 0.26;
-  for (let i = 0; i < 4; i++) {
-    // the diagonal rays are half as long, which makes an eight-point sparkle
-    const L = i % 2 ? len * 0.5 : len;
-    ctx.fillStyle = rgba(TWINKLE.hot, a * (i % 2 ? 0.5 : 0.85));
+  ctx.rotate(t.rot);
+  const len = u * (1.2 + 4.8 * size), wd = u * 0.16;
+  ctx.fillStyle = rgba(col, 0.9 * a);
+  for (let i = 0; i < 2; i++) {
     ctx.beginPath();
-    ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -wd, L, 0); ctx.quadraticCurveTo(0, wd, -L, 0);
+    ctx.moveTo(-len, 0); ctx.quadraticCurveTo(0, -wd, len, 0); ctx.quadraticCurveTo(0, wd, -len, 0);
     ctx.fill();
-    ctx.rotate(Math.PI / 4);
+    ctx.rotate(Math.PI / 2);
   }
   ctx.restore();
 }
 
-// pixel look: a cross of whole art pixels whose arms grow and shrink, plus a dim diagonal and halo
-function drawPixelTwinkle(ctx, t, size, a, sp) {
-  const P = PIXEL_SIZE, cx = Math.round(t.x / P), cy = Math.round(t.y / P);
-  const q = v => Math.round(v * 4) / 4;
-  const px = (dx, dy, c, al) => {
-    al = q(al);
-    if (al <= 0) return;
-    ctx.fillStyle = rgba(c, al);
-    ctx.fillRect((cx + dx) * P, (cy + dy) * P, P, P);
-  };
-  const n = Math.round((1 + 3.2 * size) * t.s);
-  const core = TWINKLE.hot.map((v, i) => v + (TWINKLE.mid[i] - v) * (1 - sp));
-  if (size > 0.3) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) px(dx, dy, TWINKLE.glow, 0.4 * a * size);
-  for (let d = 1; d <= n; d++) {
-    const al = a * (1 - (d - 1) / (n + 0.5));
-    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) px(dx, dy, d === 1 ? TWINKLE.hot : TWINKLE.mid, al);
-  }
-  if (size > 0.7) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) px(dx, dy, TWINKLE.mid, 0.5 * a);
-  px(0, 0, core, a);
-}
-
 let cv = null, ctx = null, raf = 0, scale = 1;
 const list = [], twinkles = [];
+let moon = null;
+
+// the sky tells where its moon is (art pixels, y up, in a grid of resW x resH) so that every star passes
+// behind it: the moon disc is cut out of this layer. r = 0 hides the cut (the moon is gone)
+export function setMoon(ax, ay, resW, resH, r) {
+  moon = r > 0 ? { x: ax / resW * innerWidth, y: (1 - ay / resH) * innerHeight, r: (r + 0.3) * innerWidth / resW } : null;
+}
 
 function resize() {
-  scale = PIXEL ? 1 / PIXEL_SIZE : Math.min(window.devicePixelRatio || 1, 3);
+  scale = Math.min(window.devicePixelRatio || 1, 3);
   cv.width = Math.max(2, Math.ceil(innerWidth * scale));
   cv.height = Math.max(2, Math.ceil(innerHeight * scale));
 }
@@ -165,6 +152,12 @@ function frame(now) {
     if (now - twinkles[i].t0 >= STAR_LIFE * 1000) twinkles.splice(i, 1);
     else drawTwinkle(ctx, twinkles[i], now);
   }
+  if (moon) {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(moon.x, moon.y, moon.r, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
   raf = list.length || twinkles.length ? requestAnimationFrame(frame) : 0;
   if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
 }
@@ -173,7 +166,6 @@ function ensure() {
   if (cv) return;
   cv = document.createElement('canvas');
   cv.className = 'meteor-sky';
-  document.documentElement.classList.toggle('meteor-pixel', PIXEL);
   cv.setAttribute('aria-hidden', 'true');
   document.body.append(cv);
   ctx = cv.getContext('2d');
@@ -214,7 +206,7 @@ export function twinkle() {
   ensure();
   twinkles.push({
     x: Math.random() * innerWidth, y: Math.random() * innerHeight, t0: performance.now(),
-    s: STAR_SCALE * 1.5 ** (Math.random() * 2 - 1), ph: Math.random() * 6.3, rot: Math.random() * 0.4 - 0.2,
+    s: STAR_SCALE * 1.5 ** (Math.random() * 2 - 1), ph: Math.random() * 6.3, rot: Math.random() * 0.3 - 0.15,
   });
   if (!raf) raf = requestAnimationFrame(frame);
 }

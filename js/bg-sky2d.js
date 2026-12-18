@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from './config.js';
-import { launch, twinkle } from './meteors.js';
+import { launch, twinkle, setMoon } from './meteors.js';
 import {
   PALETTE, PIXEL_SIZE, DARKEN, COLOR_STEPS,
   MOON_R,
@@ -276,6 +276,7 @@ const frame = now => {
   last = now;
   time += dt;
 
+  setMoon(Math.floor(W * 0.84), Math.floor(H * 0.8) + Math.sin(time * 0.7) * 1.5, W, H, MOON_R);
   if (time >= nextStar) {
     twinkle();
     nextStar = time + 0.04 + Math.random() * 0.25;

@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from './config.js';
-import { launch, twinkle } from './meteors.js';
+import { launch, twinkle, setMoon } from './meteors.js';
 import { debugToggle } from './debug.js';
 import { progress, ready } from './loader.js';
 import { WINTER } from './winter.js';
@@ -711,6 +711,8 @@ function initWebGL() {
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
     time += dt;
+    setMoon(Math.floor(canvas.width / SUB * 0.84), Math.floor(canvas.height / SUB * 0.8) + Math.sin(time * 0.7) * 1.5,
+            canvas.width / SUB, canvas.height / SUB, dark.v < 0.5 ? MOON_R : 0);
     if (dark.target === 0 && time >= nextStar) {
       twinkle();
       nextStar = time + 0.04 + Math.random() * 0.25;

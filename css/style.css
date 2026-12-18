@@ -1004,7 +1004,7 @@ div.link-item { cursor: pointer; }
 }
 
 
-/* shooting stars (js/meteors.js): a full-resolution canvas above the sky; ?stars=hd switches it to full resolution */
+/* shooting stars (js/meteors.js): a full-resolution canvas above the sky */
 .meteor-sky {
   position: fixed;
   inset: 0;
@@ -1012,8 +1012,4 @@ div.link-item { cursor: pointer; }
   height: 100%;
   z-index: 0;
   pointer-events: none;
-}
-html.meteor-pixel .meteor-sky {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
