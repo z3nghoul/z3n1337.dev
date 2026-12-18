@@ -40,14 +40,15 @@ export function drawMeteor(ctx, pos, age, o) {
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const ts = size * Math.max(shrink, 0.15);
+  const ts = size * Math.max(shrink, 0.15), cut = Math.max(dim, 1 - headFade);
   if (tailT > 0.004) {
     const N = 28, P = [];
     for (let k = 0; k <= N; k++) P.push(pos(front - tailT * k / N));
     const side = (w, sign) => P.map((p, i) => {
       const q = P[Math.min(N, i + 1)], r = P[Math.max(0, i - 1)];
       const tx = q[0] - r[0], ty = q[1] - r[1], l = Math.hypot(tx, ty) || 1;
-      const hw = w * (0.12 + 0.88 * (1 - i / N) ** 1.3);
+      // once the head is gone the front end tapers to a point too, so there is no blunt stump where it was
+      const hw = w * (0.12 + 0.88 * (1 - i / N) ** 1.3) * (1 - cut * (1 - Math.min(1, i / N / 0.45)) ** 1.5);
       return [p[0] - ty / l * hw * sign, p[1] + tx / l * hw * sign];
     });
     const g = ctx.createLinearGradient(P[0][0], P[0][1], P[N][0], P[N][1]);
