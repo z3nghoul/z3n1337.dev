@@ -1005,7 +1005,7 @@ div.link-item { cursor: pointer; }
   .side .player {
     position: absolute;
     left: 50%;
-    bottom: 24px;
+    bottom: -26px;  /* sits right above the footer */
     translate: -50% 0;
     margin: 0;
   }
