@@ -223,8 +223,8 @@ function ensure() {
 }
 
 // side: -1 / 1 (direction of travel on x), ang: angle below the horizon in radians, top: how high
-// on the screen it may start (1 = the very top), max: how many may be alive at once
-export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
+// on the screen it may start (1 = the very top), lift: extra shift up, as a share of the screen height, max: how many may be alive at once
+export function launch({ side, ang, speedMul = 1, top = 0.88, lift = 0, max = 2 }) {
   if (prefersReducedMotion.matches || list.length >= max) return;
   ensure();
   const w = innerWidth, h = innerHeight;
@@ -233,7 +233,7 @@ export function launch({ side, ang, speedMul = 1, top = 0.88, max = 2 }) {
   const speed = dist / 0.9 * speedMul;
   const x0 = top < 0.7 ? Math.random() * w * 1.2 - w * 0.1 * side
            : side > 0 ? Math.random() * w * 0.7 : w - Math.random() * w * 0.7;
-  const y0 = h * (1 - top - Math.random() * (1.06 - top));
+  const y0 = h * (1 - top - lift - Math.random() * (1.06 - top));
   const vx = side * speed * Math.cos(ang), vy = speed * Math.sin(ang);
   // the path bends towards the ground, like a real meteor arc
   let px = -vy / speed, py = vx / speed;

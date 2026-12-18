@@ -724,7 +724,7 @@ function initWebGL() {
     }
     if (shower.on && eggReady && dark.target === 0 && time >= shower.next) {
       const jitter = (Math.random() - 0.5) * 0.12;
-      launch({ side: shower.side, ang: shower.ang + jitter, speedMul: 1.25, top: 0.65, max: SHOOTS });
+      launch({ side: shower.side, ang: shower.ang + jitter, speedMul: 1.25, top: 0.9, lift: 0.1, max: SHOOTS });
       shower.next = time + 0.03 + Math.random() * 0.1;
     }
 
