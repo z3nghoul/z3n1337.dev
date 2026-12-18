@@ -6,4 +6,4 @@ compatibility_date = "2026-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "qa"
-database_id = "PUT-YOUR-D1-ID-HERE"
+database_id = "4b56d9dc-3723-41d0-a6b7-aeff150327e2"
