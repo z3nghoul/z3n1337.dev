@@ -13,6 +13,8 @@ export const PIXEL = new URLSearchParams(location.search).get('stars') !== 'hd';
 // colours from the hot head back to the cold end of the tail, rgb 0..255
 export const PURPLE = { hot: [255, 247, 235], mid: [214, 176, 250], cool: [120, 92, 190], glow: [160, 120, 235] };
 export const ICE = { hot: [245, 250, 255], mid: [137, 220, 235], cool: [76, 115, 184], glow: [115, 160, 242] };
+// the catchable star in the winter theme: warm gold, so it stands out from the icy blue sky
+export const GOLD = { hot: [255, 250, 225], mid: [255, 205, 110], cool: [225, 120, 60], glow: [255, 175, 80] };
 export const BLUE = { hot: [255, 255, 255], mid: [170, 205, 255], cool: [100, 120, 215], glow: [110, 150, 250] };
 
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a))})`;

@@ -1,7 +1,8 @@
 import { prefersReducedMotion } from './config.js';
 import { debugToggle, debugLine } from './debug.js';
 import { setSplash, splashEl, spendSplash } from './splashes.js';
-import { drawMeteor, BLUE, PIXEL } from './meteors.js';
+import { WINTER } from './winter.js';
+import { drawMeteor, BLUE, GOLD, PIXEL } from './meteors.js';
 
 // easter eggs. Clicking the splash gives a riddle, solving it turns on an effect in the sky (see bg.js)
 const EGGS = {
@@ -129,7 +130,7 @@ function drawStar(st, now) {
   if (fade <= 0) return false;
   // same renderer as the background shooting stars (meteors.js), in css px
   drawMeteor(skyCtx, t => { const p = starPos(st, t); return [p[0] * ART, p[1] * ART]; }, age, {
-    size: 2.6 * st.scale / 0.7, fade, pal: BLUE, flash: cage * 6,
+    size: 2.6 * st.scale / 0.7, fade, pal: WINTER ? GOLD : BLUE, flash: cage * 6,
     tail: 300 * (st.caught ? Math.max(0, 1 - cage / 0.2) : 1),
   });
   return true;
