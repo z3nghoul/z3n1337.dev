@@ -941,18 +941,9 @@ div.link-item { cursor: pointer; }
   from { transform: translateY(100%); }
   to   { transform: none; }
 }
-/* new answer to the visitor's own question: a small pink dot next to "Ask me" (phones) */
-#qa-row.qa-news .link-label::after {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 7px;
-  vertical-align: 3px;
-  background: rgb(245 194 231);
-  box-shadow: 0 0 6px rgb(245 194 231 / 0.8);
-  animation: heart-beat 3s ease-in-out infinite;
-}
+/* new answer to (or deletion of) the visitor's own question: the steam dot, pink, next to "Ask me" (phones) */
+.qa-dot { --dot-rgb: 245 194 231; display: none; }
+#qa-row.qa-news .qa-dot { display: block; }
 @keyframes qa-focus {
   from { box-shadow: 0 0 10px rgb(var(--qc) / 0.4); }
   to   { box-shadow: 0 0 16px rgb(var(--qc) / 0.65); }
