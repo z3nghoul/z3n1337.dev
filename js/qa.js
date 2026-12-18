@@ -12,7 +12,7 @@ const status = document.getElementById('qa-status');
 const send   = document.getElementById('qa-send');
 const list   = document.getElementById('qa-list');
 
-let loaded = false, widget = null;
+let loaded = false, widget = null, waiting = false;  // waiting: send was pressed before the token came
 // when the question was sent, in the visitor's time zone, e.g. "18 dec 2026, 14:05"
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
@@ -91,11 +91,22 @@ async function loadAnswers() {
   render();
 }
 
+let tsLoading = false;
 function loadTurnstile() {
+  if (tsLoading) return;
+  tsLoading = true;
   window.onTurnstile = () => {
-    widget = turnstile.render('#qa-captcha', { sitekey: TURNSTILE_SITEKEY, theme: 'dark', appearance: 'interaction-only' });
+    widget = turnstile.render('#qa-captcha', {
+      sitekey: TURNSTILE_SITEKEY, theme: 'dark', appearance: 'interaction-only',
+      callback: () => { if (waiting) form.requestSubmit(); },
+      // the code is in Cloudflare's docs (turnstile client-side errors), and tells why the check failed
+      'error-callback': code => { waiting = false; status.textContent = `human check failed (${code}), try reloading`; },
+      'unsupported-callback': () => { status.textContent = 'this browser is not supported by the human check'; },
+    });
   };
   const s = document.createElement('script');
+  // blocked by an extension or strict tracking protection
+  s.onerror = () => { status.textContent = 'human check could not load: is challenges.cloudflare.com blocked?'; };
   s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstile';
   s.async = true;
   document.head.append(s);
@@ -133,7 +144,9 @@ if (matchMedia('(min-width: 901px)').matches) {
   addEventListener('resize', centre);  // the links can move without changing size
 }
 else if (mine.some(m => !m.seen)) load();  // phones: only someone with a question here fetches early, for the dot
-input.addEventListener('focus', loadTurnstile, { once: true });
+// focus alone is not enough: it can be missed, so typing and send load it too (once)
+input.addEventListener('focus', loadTurnstile);
+input.addEventListener('input', loadTurnstile);
 
 row.addEventListener('click', open);
 row.addEventListener('keydown', e => {
@@ -148,7 +161,8 @@ input.addEventListener('input', () => { count.textContent = `${input.value.lengt
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const token = widget !== null && turnstile.getResponse(widget);
-  if (!token) { status.textContent = 'one sec, checking you are human...'; return; }
+  if (!token) { loadTurnstile(); waiting = true; status.textContent = 'one sec, checking you are human...'; return; }
+  waiting = false;
 
   send.disabled = true;
   status.textContent = 'sending...';
