@@ -1006,7 +1006,7 @@ div.link-item { cursor: pointer; }
   .side .player {
     position: fixed;
     left: 50%;
-    bottom: 42px;
+    bottom: 62px;  /* the pixel glow reaches ~30px below the player and must stay off the footer text */
     translate: -50% 0;
     margin: 0;
   }
