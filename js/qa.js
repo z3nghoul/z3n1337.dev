@@ -32,6 +32,18 @@ const mine = (() => {
 })();
 const saveMine = () => { try { localStorage.setItem(MINE_KEY, JSON.stringify(mine.slice(-20))); } catch {} };
 
+// rules: a first-time visitor accepts them once before the form shows up. Bump RULES_V when they change
+const RULES_V = '1';
+const rules = document.getElementById('qa-rules');
+const rulesOk = () => { try { return localStorage.getItem('qa-rules') === RULES_V; } catch { return false; } };
+const showRules = () => { rules.hidden = rulesOk(); form.hidden = !rules.hidden; };
+document.getElementById('qa-rules-ok').addEventListener('click', () => {
+  try { localStorage.setItem('qa-rules', RULES_V); } catch {}
+  showRules();
+  input.focus();
+});
+showRules();
+
 let items = [], deleted = new Map(), failed = false;  // deleted: id -> my reason (or null)
 
 function entry(it, tag) {

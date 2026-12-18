@@ -119,7 +119,7 @@ The worker URL is set in [`js/config.js`](js/config.js).
 Visitors ask anonymously in the "Ask me" dialog (Turnstile, up to 500 characters, 3 per IP per hour).
 The worker in [`cloudflare/qa-worker.js`](cloudflare/qa-worker.js) saves the question to D1 as pending and the bot sends it to me.
 In Telegram I **reply** to that bot message: the reply text becomes the answer and the question shows up on the site.
-Replying again changes the answer. Replying `/del` or `/del <reason>` deletes it (without a reply: `/del <number> <reason>`, the number is the `#` shown on the site and in the bot message): it leaves the wall, and the person who asked sees it greyed out with "Deleted. Reason: …" (for 30 days, in the browser they asked from). A question I ignore just stays hidden. `/list` in the bot shows every question with its number and status, `/pending` only the ones still waiting. Only my chat id is accepted.
+Replying again changes the answer. Replying `/del` or `/del <reason>` deletes it (without a reply: `/del <number> <reason>`, the number is the `#` shown on the site and in the bot message): it leaves the wall, and the person who asked sees it greyed out with "Deleted. Reason: …" (for 30 days, in the browser they asked from). A question I ignore just stays hidden. `/ban [reason]` (or `/ban <number> [reason]`) deletes the question and blocks its sender's IP from asking again, `/unban <number>` lifts it. A first-time visitor has to accept the rules (in `index.html`, `#qa-rules`) before the form shows up; bump `RULES_V` in `js/qa.js` when they change. `/list` in the bot shows every question with its number and status, `/pending` only the ones still waiting. Only my chat id is accepted.
 
 Setup, once (run from `cloudflare/`):
 

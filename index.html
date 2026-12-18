@@ -168,6 +168,18 @@
           <button type="button" class="qa-close" id="qa-close" aria-label="close">×</button>
         </div>
         <ul class="qa-list" id="qa-list"></ul>
+        <!-- shown instead of the form until the visitor accepts it once (js/qa.js) -->
+        <div class="qa-rules" id="qa-rules" hidden>
+          <p class="qa-rules-title">before you ask</p>
+          <ul>
+            <li>be kind: no hate, threats, harassment or politics</li>
+            <li>no spam, ads or links</li>
+            <li>no one's personal info, yours included</li>
+            <li>I answer what I want, the rest stays hidden</li>
+            <li>break these and you can't ask anymore</li>
+          </ul>
+          <button type="button" class="qa-send" id="qa-rules-ok">got it :3</button>
+        </div>
         <form class="qa-form" id="qa-form">
           <textarea id="qa-q" maxlength="500" rows="2" required placeholder="ask anything, anonymously. the ones I answer show up here :3" aria-label="your question"></textarea>
           <div class="qa-captcha" id="qa-captcha"></div>

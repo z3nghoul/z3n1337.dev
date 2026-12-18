@@ -948,6 +948,17 @@ div.link-item { cursor: pointer; }
   from { box-shadow: 0 0 10px rgb(var(--qc) / 0.4); }
   to   { box-shadow: 0 0 16px rgb(var(--qc) / 0.65); }
 }
+.qa-rules {
+  padding-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgb(var(--white-rgb) / 0.75);
+  & .qa-rules-title { color: rgb(var(--qc)); margin-bottom: 4px; }
+  & ul { list-style: none; padding: 0; margin: 0 0 10px; }
+  & li::before { content: '› '; color: rgb(var(--qc)); }
+  & .qa-send { display: block; margin-left: auto; }
+}
+.qa-form[hidden], .qa-rules[hidden] { display: none; }
 .qa-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 /* at most two lines, no taller than the send button, so a message never pushes the wall's content around */
 .qa-status { flex: 1; height: 2.4em; overflow: hidden; display: flex; align-items: center; font-size: 12px; line-height: 1.2; color: var(--mauve); }

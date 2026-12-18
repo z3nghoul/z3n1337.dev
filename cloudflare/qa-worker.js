@@ -2,7 +2,7 @@
 //
 // GET  /qa  answered questions (never the pending ones)
 // POST /qa  new question {q, token}: Turnstile check, rate limit, store as pending, send to my Telegram
-// POST /tg  Telegram webhook: a reply to the bot's message is the answer, a reply "/del [reason]"
+// POST /tg  Telegram webhook: a reply to the bot's message is the answer, a reply "/del [reason]" (or /ban)
 //           or "/del <number> [reason]" deletes it
 //
 // D1 binding DB (schema in qa-schema.sql). Secrets: TG_BOT_TOKEN, TG_CHAT_ID, TG_WEBHOOK_SECRET, TURNSTILE_SECRET
@@ -59,13 +59,15 @@ async function ask(request, env) {
   if (!q || q.length > MAX_Q) return [{ error: `1 to ${MAX_Q} characters` }, 400];
 
   const ip = request.headers.get('CF-Connecting-IP') ?? '';
+  const hash = await ipHash(ip, env);
+  const ban = await env.DB.prepare('SELECT reason FROM bans WHERE ip = ?').bind(hash).first();
+  if (ban) return [{ error: `you can't ask here anymore${ban.reason ? `: ${ban.reason}` : ''}` }, 403];
   const check = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
     method: 'POST',
     body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: String(body.token ?? ''), remoteip: ip }),
   }).then(r => r.json()).catch(() => ({}));
   if (!check.success) return [{ error: 'captcha failed, try again' }, 403];
 
-  const hash = await ipHash(ip, env);
   const now = Date.now();
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM questions WHERE ip = ? AND created > ?')
     .bind(hash, now - 3600_000).first();
@@ -116,13 +118,14 @@ async function webhook(request, env) {
 
   const say = text => tg(env, 'sendMessage', { chat_id: msg.chat.id, text, reply_to_message_id: msg.message_id });
   const replyTo = msg.reply_to_message?.message_id;
-  const del = msg.text.match(/^\/del(?:@\w+)?(?:\s+([\s\S]*))?$/);
-  let reason = del?.[1]?.trim() ?? '';
-  let row = replyTo && await env.DB.prepare('SELECT id FROM questions WHERE tg_msg = ?').bind(replyTo).first();
-  // not a reply: "/del <number> [reason]"
-  const byId = !replyTo && del && reason.match(/^#?(\d+)\s*([\s\S]*)$/);
+  // /del, /ban, /unban: as a reply to the question, or "/<cmd> <number> [reason]"
+  const act = msg.text.match(/^\/(del|ban|unban)(?:@\w+)?(?:\s+([\s\S]*))?$/);
+  const del = act?.[1] === 'del';
+  let reason = act?.[2]?.trim() ?? '';
+  let row = replyTo && await env.DB.prepare('SELECT id, ip FROM questions WHERE tg_msg = ?').bind(replyTo).first();
+  const byId = !replyTo && act && reason.match(/^#?(\d+)\s*([\s\S]*)$/);
   if (byId) {
-    row = await env.DB.prepare('SELECT id FROM questions WHERE id = ?').bind(+byId[1]).first();
+    row = await env.DB.prepare('SELECT id, ip FROM questions WHERE id = ?').bind(+byId[1]).first();
     reason = byId[2].trim();
     if (!row) { await say(`no question #${byId[1]}`); return new Response('ok'); }
   }
@@ -131,7 +134,18 @@ async function webhook(request, env) {
   if (cmd) {
     await say(await list(env, cmd[1] === 'pending'));
   } else if (!row) {
-    await say('reply to a question message: your text becomes the answer, /del [reason] deletes it.\nor without a reply: /del <number> [reason]\n/list shows every question with its number, /pending only the unanswered ones');
+    await say('reply to a question message: your text becomes the answer, /del [reason] deletes it.\nor without a reply: /del <number> [reason], same for /ban and /unban\n/ban [reason] deletes it and blocks its sender, /unban lifts that.\n/list shows every question with its number, /pending only the unanswered ones');
+  } else if (act?.[1] === 'ban') {
+    // the person behind it can't ask anymore, and the question goes the way of /del with the same reason
+    reason = reason.slice(0, MAX_REASON) || null;
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR REPLACE INTO bans (ip, reason, created) VALUES (?, ?, ?)').bind(row.ip, reason, Date.now()),
+      env.DB.prepare('UPDATE questions SET deleted = ?, reason = ? WHERE id = ?').bind(Date.now(), reason, row.id),
+    ]);
+    await say(`⛔ #${row.id} deleted, its sender can't ask anymore${reason ? ` · ${reason}` : ''}. /unban ${row.id} undoes the ban`);
+  } else if (act?.[1] === 'unban') {
+    await env.DB.prepare('DELETE FROM bans WHERE ip = ?').bind(row.ip).run();
+    await say(`✓ the sender of #${row.id} can ask again (the question stays deleted)`);
   } else if (del) {
     // soft delete: hidden from the wall, the asker sees it grey with the reason
     reason = reason.slice(0, MAX_REASON) || null;
