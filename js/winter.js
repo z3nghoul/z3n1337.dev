@@ -1,20 +1,30 @@
-// seasonal theme layer. Without a flag the winter theme (ice, frost, snow, blue palette) is on from Dec 1 to Jan 15.
-// ?season=winter or ?season=none forces it on or off; the ?debug panel has a toggle that does the same.
-// The winter-only code (css/winter.css, js/snow.js, js/breath.js) is loaded only when it is on.
+// seasonal theme layer. The season follows the date unless ?season=winter|none forces it; the ?debug panel has toggles
+// for both. To add a season (spring): return its name from seasonByDate, give it a class on <html>, a css file and modules.
+// The winter-only code (css/winter.css, js/snow.js, js/breath.js) is loaded only when winter is on.
 import { debugToggle } from './debug.js';
 
-const flag = new URLSearchParams(location.search).get('season');
-const now = new Date();
-const inSeason = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 15);
-export const WINTER = flag === 'winter' || (flag !== 'none' && inSeason);
+// month-based, so leap years need no care: 'winter' is Dec, Jan and Feb (wraps over the new year), else 'none'
+const seasonByDate = d => (d.getMonth() === 11 || d.getMonth() <= 1 ? 'winter' : 'none');
+// the Santa hat is shorter than the winter: Dec 1 - Jan 15
+const hatByDate = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15);
 
-debugToggle('winter', 'season: winter', WINTER, on => {
+const q = new URLSearchParams(location.search);
+const now = new Date();
+export const SEASON = q.get('season') ?? seasonByDate(now);
+export const WINTER = SEASON === 'winter';
+const SANTA = WINTER && (q.has('hat') ? q.get('hat') === '1' : hatByDate(now));
+
+// the palette and shaders are chosen at load, so a toggle reloads the page with the new parameter
+const reload = (key, value) => {
   const u = new URL(location.href);
-  u.searchParams.set('season', on ? 'winter' : 'none');
-  location.href = u;  // the palette and shaders are chosen at load, so reload
-});
+  u.searchParams.set(key, value);
+  location.href = u;
+};
+debugToggle('winter', 'season: winter', WINTER, on => reload('season', on ? 'winter' : 'none'));
+if (WINTER) debugToggle('santa', 'santa hat', SANTA, on => reload('hat', on ? '1' : '0'));
 
 if (WINTER) {
   document.documentElement.classList.add('winter');
+  document.documentElement.classList.toggle('santa', SANTA);
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/winter.css' }));
 }

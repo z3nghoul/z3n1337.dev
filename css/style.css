@@ -64,6 +64,9 @@
   --overlay-rgb:  4 10 40;
 }
 
+/* the Santa hat in the ears svg is switched on by css/winter.css */
+.ears .hat { display: none; }
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;

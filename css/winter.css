@@ -28,9 +28,9 @@
 }
 
 /* winter: a Santa hat drawn on the right ear like the ears themselves; the ear's tip is hidden under it */
-.ears .hat { display: none; }
-:root.winter .ears .hat { display: inline; }
-:root.winter .ears .ear-r { mask: url(#hat-cut); }
+/* only with html.santa: Dec 1 - Jan 15, the rest of the winter has no hat (js/winter.js) */
+:root.santa .ears .hat { display: inline; }
+:root.santa .ears .ear-r { mask: url(#hat-cut); }
 /* each part is outlined in its own colour */
 .ears .hat-marker { stroke: #f38ba8; stroke-width: 5.5; opacity: 0.9; }
 .ears .hat-red { stroke: #f38ba8; }
