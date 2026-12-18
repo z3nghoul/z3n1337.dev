@@ -14,7 +14,7 @@ const EGGS = {
 const KEYS = Object.keys(EGGS);
 
 // STAR_COOLDOWN: delay between shooting stars. IDLE_MS: how long you must stay still for the milky way
-const STAR_COOLDOWN = 6000;
+const STAR_COOLDOWN = 1000;
 const IDLE_MS = 10000;
 const REVERT_MS = 900;
 
