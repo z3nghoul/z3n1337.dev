@@ -231,7 +231,8 @@ function ensure() {
   cv = document.createElement('canvas');
   cv.className = 'meteor-sky';
   cv.setAttribute('aria-hidden', 'true');
-  document.body.append(cv);
+  // sky layer: right above the background, under the winter snow and breath fog (they insert themselves after it)
+  (document.getElementById('page-overlay') ?? document.getElementById('bg')).after(cv);
   ctx = cv.getContext('2d');
   resize();
   addEventListener('resize', resize);

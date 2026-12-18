@@ -43,7 +43,7 @@ const GROUND_DEPTH = 16, GROUND_THAW = 6;
 const TEXT_DEPTH = 4, TEXT_THAW = 1.5;
 const ART_DEPTH = 10, ART_THAW = 3;
 
-const TEXT = ['.name', '.bio', '.link-label', '.player-title', '.player-artist', '.player-silence', '.footer-item > span'];
+const TEXT = ['.name', '.bio', '.link-label', '.link-handle', '.player-title', '.player-artist', '.player-silence', '.footer-item > span'];
 const BOXES = ['.player-art-link:not([hidden])', '.qa[open]'];
 // the player's small flat parts, the progress bar and the volume bars: boxes with a thin cap that does not spill
 const BARS = ['.player-progress', '.pix-slider > i'];
@@ -208,7 +208,7 @@ function initSnow() {
   canvas.className = 'snow';
   canvas.setAttribute('aria-hidden', 'true');
   // right over the sky and under the page (see .snow in style.css)
-  (document.getElementById('page-overlay') ?? document.getElementById('bg')).after(canvas);
+  (document.querySelector('.meteor-sky') ?? document.getElementById('page-overlay') ?? document.getElementById('bg')).after(canvas);
   const ctx = canvas.getContext('2d');
   let img, pix;   // the frame, drawn pixel by pixel and put on the canvas in one go
 

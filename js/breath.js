@@ -25,7 +25,7 @@ function initBreath() {
   const canvas = document.createElement('canvas');
   canvas.className = 'breath';
   canvas.setAttribute('aria-hidden', 'true');
-  (document.getElementById('page-overlay') ?? document.getElementById('bg')).after(canvas);
+  (document.querySelector('.meteor-sky') ?? document.getElementById('page-overlay') ?? document.getElementById('bg')).after(canvas);
   const ctx = canvas.getContext('2d');
 
   // rise: what the trail is fading in towards
