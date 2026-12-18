@@ -24,14 +24,14 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a
 // pos(t) -> [x, y] in css px for any t, also before the launch. o: { size, tail, fade, pal, flash }
 export function drawMeteor(ctx, pos, age, o) {
   const { size, tail, fade, pal } = o;
-  // o.end: when the meteor burns out. After that the head is gone and only the trail is left, shrinking
-  // towards the burn-out point and fading, like the ionised train of a real one
-  const front = Math.min(age, o.end ?? Infinity), flying = front === age;
+  // o.end: when the meteor burns out. The head dies down over a fraction of a second, and the trail stays where it
+  // was, fading from the head end first, like the ionised train of a real one (o.dim: 0 in flight, up to 1)
+  const front = Math.min(age, o.end ?? Infinity), dim = o.dim || 0, headFade = o.headFade ?? 1;
   const [hx, hy] = pos(front);
   const [ax, ay] = pos(front - 0.015), [bx, by] = pos(front + 0.015);
   const speed = Math.hypot(bx - ax, by - ay) / 0.03 || 1;
   const tail0 = tail / speed;
-  const tailT = Math.max(0, Math.min(tail0, front, front - age + tail0));
+  const tailT = Math.min(tail0, front);
   // flicker: two incommensurable sines, so it never looks periodic
   const flick = 0.9 + 0.06 * Math.sin(age * 41) + 0.04 * Math.sin(age * 67 + 1.3);
   const a = fade * flick;
@@ -48,8 +48,8 @@ export function drawMeteor(ctx, pos, age, o) {
       return [p[0] - ty / l * hw * sign, p[1] + tx / l * hw * sign];
     });
     const g = ctx.createLinearGradient(P[0][0], P[0][1], P[N][0], P[N][1]);
-    g.addColorStop(0, rgba(pal.hot, a));
-    g.addColorStop(0.12, rgba(pal.mid, a * 0.85));
+    g.addColorStop(0, rgba(pal.hot, a * (1 - 0.9 * dim)));
+    g.addColorStop(0.12, rgba(pal.mid, a * 0.85 * (1 - 0.6 * dim)));
     g.addColorStop(0.55, rgba(pal.cool, a * 0.45));
     g.addColorStop(1, rgba(pal.cool, 0));
     ctx.fillStyle = g;
@@ -69,7 +69,7 @@ export function drawMeteor(ctx, pos, age, o) {
     ctx.lineWidth = Math.max(size * 0.45, 0.8);
     for (let i = 0; i < N * 0.75; i++) {
       const f = i / N, pulse = 0.65 + 0.35 * Math.sin(i * 1.3 - age * 28);
-      ctx.strokeStyle = rgba(f < 0.3 ? pal.hot : pal.mid, a * (1 - f) ** 1.1 * pulse);
+      ctx.strokeStyle = rgba(f < 0.3 ? pal.hot : pal.mid, a * (1 - f) ** 1.1 * pulse * (1 - 0.85 * dim * (1 - f)));
       ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke();
     }
     // sparks shed behind the head, they change every ~0.1 s
@@ -85,21 +85,22 @@ export function drawMeteor(ctx, pos, age, o) {
   }
 
   // head: a burst at the start that settles down, a soft glow, a hot core and slowly turning rays
-  if (!flying) { ctx.restore(); return; }
-  const burst = 1 + 0.8 * Math.max(0, 1 - age / 0.25) ** 2 + (o.flash || 0);
-  const r = size * 1.7 * burst;
+  if (headFade <= 0) { ctx.restore(); return; }
+  const ah = a * headFade;
+  const burst = 1 + 0.8 * Math.max(0, 1 - age / 0.25) ** 2, fl = o.flash || 0;
+  const r = size * 1.7 * burst * (0.5 + 0.5 * headFade);
   const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 4);
-  glow.addColorStop(0, rgba(pal.hot, a * 0.5));
-  glow.addColorStop(0.3, rgba(pal.glow, a * 0.16));
+  glow.addColorStop(0, rgba(pal.hot, ah * (0.5 + 0.1 * fl)));
+  glow.addColorStop(0.3, rgba(pal.glow, ah * 0.16));
   glow.addColorStop(1, rgba(pal.glow, 0));
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(hx, hy, r * 4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = rgba(pal.hot, a);
-  ctx.beginPath(); ctx.arc(hx, hy, r * 0.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = rgba(pal.hot, ah * 0.85);
+  ctx.beginPath(); ctx.arc(hx, hy, r * 0.7, 0, Math.PI * 2); ctx.fill();
   ctx.translate(hx, hy);
   ctx.rotate(age * 0.6);
-  ctx.fillStyle = rgba(pal.hot, a * 0.75);
-  const len = Math.min(r * (3.2 + 1.2 * burst), 36), wd = r * 0.3;
+  ctx.fillStyle = rgba(pal.hot, ah * 0.75);
+  const len = Math.min(r * (3.2 + 1.2 * burst) + fl * size * 7, 48), wd = r * (0.3 - 0.08 * Math.min(fl, 1));
   for (let i = 0; i < 2; i++) {
     ctx.beginPath();
     ctx.moveTo(-len, 0); ctx.quadraticCurveTo(0, -wd, len, 0); ctx.quadraticCurveTo(0, wd, -len, 0);
@@ -174,12 +175,15 @@ function frame(now) {
     const age = (now - m.t0) / 1000;
     const [x, y] = m.pos(Math.min(age, m.end));
     if (age >= m.life || x < -80 || x > innerWidth + 80 || y > innerHeight + 80) { list.splice(i, 1); continue; }
-    // lights up fast, one random flare on the way, a bright flash as it burns out, then only the fading trail
+    // lights up fast, one random flare on the way, a bright flash as it burns out; then the head dies down
+    // over 0.25 s and the trail fades in place, from the head end first
     const flare = 1 + 0.7 * Math.exp(-(((age - m.flareAt) / 0.09) ** 2));
-    const train = age < m.end ? 1 : Math.max(0, 1 - (age - m.end) / (m.life - m.end)) ** 1.5;
-    const flash = Math.max(0, 1 - Math.abs(m.end - age) / 0.12) * 1.6 * (age < m.end);
-    drawMeteor(ctx, m.pos, age, { size: m.size, tail: m.tail * (0.8 + 0.2 * flare), end: m.end, flash,
-      pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * train * Math.min(1.3, flare) });
+    const gone = Math.max(0, age - m.end), train = Math.max(0, 1 - gone / (m.life - m.end)) ** 1.4;
+    drawMeteor(ctx, m.pos, age, {
+      size: m.size, tail: m.tail * (0.8 + 0.2 * flare), end: m.end, dim: Math.min(1, gone / (m.life - m.end)),
+      headFade: Math.max(0, 1 - gone / 0.25) ** 1.5, flash: Math.max(0, 1 - Math.abs(m.end - age) / 0.12) * 1.6,
+      pal: WINTER ? ICE : PURPLE, fade: Math.min(1, age * 18) * train * Math.min(1.3, flare),
+    });
   }
   for (let i = twinkles.length - 1; i >= 0; i--) {
     if (now - twinkles[i].t0 >= twinkles[i].life * 1000) twinkles.splice(i, 1);
