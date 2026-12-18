@@ -66,12 +66,12 @@ export function drawMeteor(ctx, pos, age, o) {
   // head: a burst at the start that settles down, a soft glow, a hot core and slowly turning rays
   const burst = 1 + 0.8 * Math.max(0, 1 - age / 0.25) ** 2 + (o.flash || 0);
   const r = size * 1.7 * burst;
-  const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 7);
-  glow.addColorStop(0, rgba(pal.hot, a * 0.75));
-  glow.addColorStop(0.25, rgba(pal.glow, a * 0.38));
+  const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 4);
+  glow.addColorStop(0, rgba(pal.hot, a * 0.5));
+  glow.addColorStop(0.3, rgba(pal.glow, a * 0.16));
   glow.addColorStop(1, rgba(pal.glow, 0));
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(hx, hy, r * 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx, hy, r * 4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = rgba(pal.hot, a);
   ctx.beginPath(); ctx.arc(hx, hy, r * 0.8, 0, Math.PI * 2); ctx.fill();
   ctx.translate(hx, hy);
@@ -99,13 +99,13 @@ function drawTwinkle(ctx, t, now) {
   const u = 3.3 * t.s;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, u * (2.5 + 2.5 * size));
-  g.addColorStop(0, rgba(TW.glow, 0.5 * size * a));
-  g.addColorStop(0.4, rgba(TW.glow, 0.18 * size * a));
+  const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, u * (1.4 + 1.6 * size));
+  g.addColorStop(0, rgba(TW.glow, 0.3 * size * a));
+  g.addColorStop(0.4, rgba(TW.glow, 0.08 * size * a));
   g.addColorStop(1, rgba(TW.glow, 0));
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(t.x, t.y, u * 5, 0, Math.PI * 2); ctx.fill();
-  const cr = u * (0.5 + 0.5 * size);
+  ctx.beginPath(); ctx.arc(t.x, t.y, u * 3, 0, Math.PI * 2); ctx.fill();
+  const cr = u * (0.3 + 0.4 * size);
   const c = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, cr * 2);
   c.addColorStop(0, rgba(col, a));
   c.addColorStop(0.35, rgba(col, 0.6 * a));
@@ -114,7 +114,7 @@ function drawTwinkle(ctx, t, now) {
   ctx.beginPath(); ctx.arc(t.x, t.y, cr * 2, 0, Math.PI * 2); ctx.fill();
   ctx.translate(t.x, t.y);
   ctx.rotate(t.rot);
-  const len = u * (1.2 + 4.8 * size), wd = u * 0.16;
+  const len = u * (1.5 + 6 * size), wd = u * 0.2;
   ctx.fillStyle = rgba(col, 0.9 * a);
   for (let i = 0; i < 2; i++) {
     ctx.beginPath();
