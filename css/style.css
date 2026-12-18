@@ -996,6 +996,13 @@ div.link-item { cursor: pointer; }
   background: rgb(var(--qc) / 0.1);
   box-shadow: inset 2px 0 0 rgb(var(--qc) / 0.8);
 }
+/* the visitor's own question that I deleted with /del [reason]: grey, with the reason */
+.qa-list li.qa-mine.qa-deleted {
+  background: rgb(var(--white-rgb) / 0.05);
+  box-shadow: inset 2px 0 0 #6c7086;
+  & .qa-tag, & .qa-q { color: #7f849c; }
+}
+.qa-del { margin-top: 4px; font-size: 13px; color: #9399b2; white-space: pre-wrap; overflow-wrap: anywhere; }
 .qa-tag { display: block; margin-bottom: 3px; font-size: 11px; color: rgb(var(--qc)); letter-spacing: 0.04em; }
 .qa-date { display: block; margin-top: 3px; font-size: 11px; color: rgb(var(--white-rgb) / 0.4); }
 .qa-empty { color: rgb(var(--white-rgb) / 0.5); font-style: italic; }

@@ -2,7 +2,8 @@
 //
 // GET  /qa  answered questions (never the pending ones)
 // POST /qa  new question {q, token}: Turnstile check, rate limit, store as pending, send to my Telegram
-// POST /tg  Telegram webhook: a reply to the bot's message is the answer, a reply "/del" deletes it
+// POST /tg  Telegram webhook: a reply to the bot's message is the answer, a reply "/del [reason]"
+//           or "/del <number> [reason]" deletes it
 //
 // D1 binding DB (schema in qa-schema.sql). Secrets: TG_BOT_TOKEN, TG_CHAT_ID, TG_WEBHOOK_SECRET, TURNSTILE_SECRET
 
@@ -10,6 +11,8 @@ const ALLOWED_ORIGIN = /^(https:\/\/z3n1337\.dev|http:\/\/(localhost|127\.0\.0\.
 const MAX_Q = 500;
 const MAX_A = 2000;
 const PER_HOUR = 3;   // questions one IP may send per hour
+const DELETED_DAYS = 30;  // how long the asker still sees "deleted, reason" for their question
+const MAX_REASON = 200;
 
 function json(data, status, origin) {
   return new Response(JSON.stringify(data), {
@@ -42,10 +45,12 @@ async function ipHash(ip, env) {
 }
 
 async function listAnswered(env) {
-  const { results } = await env.DB.prepare(
-    'SELECT id, q, a, created, answered FROM questions WHERE a IS NOT NULL ORDER BY answered DESC LIMIT 50'
-  ).all();
-  return { items: results };
+  const [items, deleted] = await env.DB.batch([
+    env.DB.prepare('SELECT id, q, a, created, answered FROM questions WHERE a IS NOT NULL AND deleted IS NULL ORDER BY answered DESC LIMIT 50'),
+    // only ids and my reason, never the text: the asker's browser has the text and shows them their own question as deleted
+    env.DB.prepare('SELECT id, reason FROM questions WHERE deleted > ? ORDER BY deleted DESC LIMIT 200').bind(Date.now() - DELETED_DAYS * 86400_000),
+  ]);
+  return { items: items.results, deleted: deleted.results };
 }
 
 async function ask(request, env) {
@@ -71,7 +76,7 @@ async function ask(request, env) {
   try {
     const msg = await tg(env, 'sendMessage', {
       chat_id: env.TG_CHAT_ID,
-      text: `#${id}\n\n${q}\n\n↩ reply to answer · /del to delete`,
+      text: `#${id}\n\n${q}\n\n↩ reply to answer · /del [reason] to delete`,
     });
     await env.DB.prepare('UPDATE questions SET tg_msg = ? WHERE id = ?').bind(msg.message_id, id).run();
   } catch (e) {
@@ -96,18 +101,29 @@ async function webhook(request, env) {
 
   const say = text => tg(env, 'sendMessage', { chat_id: msg.chat.id, text, reply_to_message_id: msg.message_id });
   const replyTo = msg.reply_to_message?.message_id;
-  const row = replyTo && await env.DB.prepare('SELECT id FROM questions WHERE tg_msg = ?').bind(replyTo).first();
+  const del = msg.text.match(/^\/del(?:@\w+)?(?:\s+([\s\S]*))?$/);
+  let reason = del?.[1]?.trim() ?? '';
+  let row = replyTo && await env.DB.prepare('SELECT id FROM questions WHERE tg_msg = ?').bind(replyTo).first();
+  // not a reply: "/del <number> [reason]"
+  const byId = !replyTo && del && reason.match(/^#?(\d+)\s*([\s\S]*)$/);
+  if (byId) {
+    row = await env.DB.prepare('SELECT id FROM questions WHERE id = ?').bind(+byId[1]).first();
+    reason = byId[2].trim();
+    if (!row) { await say(`no question #${byId[1]}`); return new Response('ok'); }
+  }
 
   if (!row) {
-    await say('reply to a question message: your text becomes the answer, /del deletes it');
-  } else if (msg.text.trim() === '/del') {
-    await env.DB.prepare('DELETE FROM questions WHERE id = ?').bind(row.id).run();
-    await say(`🗑 #${row.id} deleted`);
+    await say('reply to a question message: your text becomes the answer, /del [reason] deletes it.\nor without a reply: /del <number> [reason]');
+  } else if (del) {
+    // soft delete: hidden from the wall, the asker sees it grey with the reason
+    reason = reason.slice(0, MAX_REASON) || null;
+    await env.DB.prepare('UPDATE questions SET deleted = ?, reason = ? WHERE id = ?').bind(Date.now(), reason, row.id).run();
+    await say(`🗑 #${row.id} deleted${reason ? ` · ${reason}` : ''}`);
   } else if (msg.text.length > MAX_A) {
     await say(`too long, max ${MAX_A} characters`);
   } else {
-    // replying again to the same question edits the answer
-    await env.DB.prepare('UPDATE questions SET a = ?, answered = ? WHERE id = ?')
+    // replying again to the same question edits the answer, and brings a deleted one back
+    await env.DB.prepare('UPDATE questions SET a = ?, answered = ?, deleted = NULL, reason = NULL WHERE id = ?')
       .bind(msg.text, Date.now(), row.id).run();
     await say(`✓ #${row.id} is on the site`);
   }

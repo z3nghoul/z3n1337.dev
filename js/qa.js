@@ -32,18 +32,23 @@ const mine = (() => {
 })();
 const saveMine = () => { try { localStorage.setItem(MINE_KEY, JSON.stringify(mine.slice(-20))); } catch {} };
 
-let items = [], failed = false;
+let items = [], deleted = new Map(), failed = false;  // deleted: id -> my reason (or null)
 
 function entry(it, tag) {
   const li = document.createElement('li');
   li.append(el('p', 'qa-q', it.q));
   if (it.a) li.append(el('p', 'qa-a', it.a));
-  const date = el('time', 'qa-date', DATE.format(it.created).toLowerCase());
+  const date = el('time', 'qa-date', `#${it.id} · ${DATE.format(it.created).toLowerCase()}`);
   date.dateTime = new Date(it.created).toISOString();
   li.append(date);
   if (tag) {
     li.className = 'qa-mine';
     li.prepend(el('span', 'qa-tag', tag));
+  }
+  if (deleted.has(it.id)) {
+    li.classList.add('qa-deleted');
+    const why = deleted.get(it.id);
+    li.insertBefore(el('p', 'qa-del', why ? `Deleted. Reason: ${why}` : 'Deleted.'), date);
   }
   return li;
 }
@@ -54,8 +59,8 @@ function render() {
   const own = mine
     .filter(m => answered.has(m.id) || m.created > old)
     .sort((a, b) => b.created - a.created)
-    .map(m => answered.has(m.id)
-      ? entry(answered.get(m.id), 'your question · answered')
+    .map(m => answered.has(m.id) ? entry(answered.get(m.id), 'your question · answered')
+      : deleted.has(m.id) ? entry(m, 'your question · deleted')
       : entry(m, 'your question · waiting for an answer'));
   const ownIds = new Set(mine.map(m => m.id));
   const rest = items.filter(it => !ownIds.has(it.id)).map(it => entry(it));
@@ -63,13 +68,13 @@ function render() {
     : !own.length && !rest.length ? [el('li', 'qa-empty', 'no answers yet, be the first')] : [];
   list.replaceChildren(...own, ...rest, ...note);
   // phones: a dot on the "Ask me" row until the popup with the new answer has been opened
-  row.classList.toggle('qa-news', !dialog.open && mine.some(m => answered.has(m.id) && !m.seen));
+  row.classList.toggle('qa-news', !dialog.open && mine.some(m => (answered.has(m.id) || deleted.has(m.id)) && !m.seen));
 }
 
-// marks the visitor's answered questions as seen, which clears the dot
+// marks the visitor's answered or deleted questions as seen, which clears the dot
 function seen() {
   const answered = new Set(items.map(it => it.id));
-  for (const m of mine) if (answered.has(m.id)) m.seen = true;
+  for (const m of mine) if (answered.has(m.id) || deleted.has(m.id)) m.seen = true;
   saveMine();
   row.classList.remove('qa-news');
 }
@@ -77,7 +82,9 @@ function seen() {
 async function loadAnswers() {
   list.replaceChildren(el('li', 'qa-empty', 'loading...'));
   try {
-    ({ items } = await getJSON(`${QA_URL}/qa`));
+    const data = await getJSON(`${QA_URL}/qa`);
+    items = data.items;
+    deleted = new Map((data.deleted ?? []).map(d => [d.id, d.reason]));
   } catch {
     failed = true;
   }
